@@ -1,0 +1,42 @@
+# Simulation outputs and waveforms
+*.vcd
+*.fst
+*.lxt
+*.lxt2
+*.ghw
+*.vvp
+*.out
+simv*
+csrc/
+obj_dir/
+work/
+transcript
+vsim.wlf
+
+# Synthesis and build artifacts
+*.bit
+*.bin
+*.hex
+*.elf
+*.o
+*.a
+*.log
+*.rpt
+*.jou
+*.str
+build/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS and IDE
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
