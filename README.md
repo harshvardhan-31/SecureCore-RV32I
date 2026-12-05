@@ -2,8 +2,8 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 1 — Existing SoC Exploration**  
-> This project is actively under development. Security modules, RTL, and verification suites described below are planned additions unless explicitly marked as verified.
+> **Project Status:** **Current phase: Day 2 — Detailed RV32I Pipeline and RTL Analysis**  
+> This project is actively under development. The baseline RV32I SoC RTL has been imported and verified; security modules (`PROPOSED`) are planned for Weeks 2–6.
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
 - **Baseline Reference Project:** https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
@@ -24,8 +24,10 @@ Modern embedded RISC-V processors require more than functional correctness. Soft
 
 ## Existing Processor Baseline
 - Derived from the reference repository: https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
-- Target architecture: 5-stage pipelined RV32I processor (`IF`, `ID`, `EX`, `MEM`, `WB`) with hazard detection, forwarding, memory, bus interconnect, and peripherals.
-- **Current Inspection Status:** Baseline RTL has not yet been imported into `SecureCore-RV32I`; module-level verification is tracked in [day1_soc_analysis.md](docs/day1_soc_analysis.md).
+- Verified architecture (`rv32i_soc_top`): 5-stage pipelined RV32I processor (`cpu_core` with IF skid buffer, WB→ID bypass, EX/MEM & MEM/WB forwarding, load-use hazard stall, EX-stage branch/jump redirect, and `lsu_busy` bus-wait freeze), 64 KiB IMEM (`0x0000_0000`), 64 KiB DMEM (`0x1000_0000`), custom 1-master/5-slave `bus_interconnect`, and peripherals (UART, SPI, Timer, Interrupt Controller).
+- **Current Inspection & Simulation Status:**
+  - Baseline RTL imported and core pipeline analyzed in [day1_soc_analysis.md](docs/day1_soc_analysis.md) and [day2_pipeline_analysis.md](docs/day2_pipeline_analysis.md).
+  - Baseline `iverilog`/`vvp` checks passing (`tb_bus_interconnect`: 11/11, `tb_rv32i_soc_top`: 6/6); see [baseline_verification.md](reports/baseline_verification.md).
 
 ## Proposed Security Architecture
 - **Ascon-AEAD128 Accelerator (`PROPOSED`):** Hardware authenticated encryption/decryption per NIST SP 800-232.
@@ -52,6 +54,8 @@ SecureCore-RV32I/
 │   ├── project_overview.md
 │   ├── system_architecture.md
 │   ├── day1_soc_analysis.md
+│   ├── day2_pipeline_analysis.md
+│   ├── security_integration_observations.md
 │   ├── design_decisions.md
 │   └── six_week_roadmap.md
 ├── rtl/
@@ -93,6 +97,8 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
 - **Assertions & End-to-End SoC Tests:** Enforce hardware security invariants and run integrated bare-metal workloads.
 
 ## Current Development Status
-- **Phase:** Day 1 — Existing SoC Exploration
-- **Completed:** Repository initialization, directory structure, Day 1 analysis templates, conceptual architecture, and 6-week roadmap.
-- **Next:** Import and inspect the reference RV32I SoC RTL and run the baseline simulation.
+- **Phase:** Day 2 — Detailed RV32I Pipeline and RTL Analysis (Complete)
+- **Completed:**
+  - Day 1: Repository initialization, directory structure, conceptual architecture, and 6-week roadmap.
+  - Day 2: Baseline SoC RTL & testbench import, `iverilog`/`vvp` baseline verification, full 5-stage pipeline/hazard/forwarding analysis ([day2_pipeline_analysis.md](docs/day2_pipeline_analysis.md)), and security integration observations ([security_integration_observations.md](docs/security_integration_observations.md)).
+- **Next (Day 3):** Inspect peripheral RTL internals (`uart_controller`, `spi_master`, `timer`, `interrupt_controller`), define the Security MMIO register map (proposed Slave 5 at `0x2000_4000`), and expand baseline processor testbench runs.
