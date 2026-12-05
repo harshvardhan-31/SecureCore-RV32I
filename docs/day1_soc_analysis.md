@@ -3,10 +3,10 @@
 ## 1. Day 1 Objective
 Establish the `SecureCore-RV32I` project repository, inspect the local development environment and available HDL toolchain, document the conceptual 5-stage RV32I pipeline and baseline analysis templates, and define the planned security subsystem architecture before importing or modifying any RTL.
 
-> [!IMPORTANT]
-> **Baseline RTL Availability Notice:**
-> Upon inspecting `c:\Users\Harshvardhan\Downloads\SecureCore-RV32I`, the workspace was completely empty and did not contain the RTL or testbenches from the reference repository (`https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification`).
-> Per project rules, **no module names, filenames, port lists, bus protocols, or memory maps have been assumed or invented**. All baseline RTL entries below are marked `NOT FOUND` or `NEEDS CONFIRMATION` until the reference RTL is supplied/cloned into the workspace.
+> [!NOTE]
+> **Baseline RTL Imported & Inspected (Day 2 Update):**
+> The baseline RV32I SoC RTL, testbenches, and software hex programs from `https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification` have been imported into `SecureCore-RV32I` (`rtl/riscv_core/`, `rtl/memory/`, `rtl/bus/`, `rtl/peripherals/`, `rtl/integration/`, `tb/processor/`, `software/`).
+> Top-level SoC, CPU core, memory, and bus interconnect modules have been inspected in RTL (`VERIFIED IN RTL`); individual core submodules and peripheral internals are cataloged as `FOUND BUT NOT ANALYZED` pending deep-dive.
 
 ---
 
@@ -38,21 +38,21 @@ Status definitions:
 
 | Component | Module Name | RTL Filename | Purpose | Inputs | Outputs | Key Internal Signals | Dependencies | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Top-level SoC | `TBD` | `TBD` | Top-level SoC integration | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| CPU Core | `TBD` | `TBD` | 5-stage RV32I processor core | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Program Counter | `TBD` | `TBD` | Holds/updates instruction address | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Instruction Decoder | `TBD` | `TBD` | Decodes RV32I instruction fields | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Control Unit | `TBD` | `TBD` | Generates datapath/ALU/mem control | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Register File | `TBD` | `TBD` | 32x32-bit general purpose registers | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| ALU | `TBD` | `TBD` | Arithmetic and logic execution | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Immediate Generator | `TBD` | `TBD` | Sign/zero-extends RV32I immediates | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Instruction Memory | `TBD` | `TBD` | Stores/serves program instructions | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Data Memory | `TBD` | `TBD` | Stores/serves runtime data | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Hazard Detection Unit | `TBD` | `TBD` | Detects load-use/control hazards | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Forwarding Unit | `TBD` | `TBD` | Bypasses EX/MEM & MEM/WB results | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Branch Control | `TBD` | `TBD` | Evaluates branch/jump conditions | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Bus / Crossbar | `TBD` | `TBD` | Interconnects core, memory, MMIO | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Peripherals (UART/SPI/Timer/IRQ) | `TBD` | `TBD` | SoC I/O and interrupt support | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
+| Top-level SoC | `rv32i_soc_top` | `rtl/integration/rv32i_soc_top.sv` | Top-level SoC integration & 2-flop async sync | `clk_i`, `rst_ni`, `uart_rx_i`, `spi_miso_i`, `ext_irq_i` | `uart_tx_o`, `spi_sclk_o`, `spi_mosi_o`, `spi_cs_no[3:0]`, `irq_o` | `imem_*`, `dmem_*`, `s0_*`..`s4_*`, `*_sync` | `cpu_core`, `instruction_memory`, `bus_interconnect`, `data_memory`, peripherals | `VERIFIED IN RTL` |
+| CPU Core | `cpu_core` | `rtl/riscv_core/cpu_core.sv` | 5-stage in-order RV32I core + IF skid buffer | `clk_i`, `rst_ni`, `imem_rdata_i/ready_i/error_i`, `dmem_ready_i/rdata_i/error_i` | `imem_req_o/addr_o`, `dmem_req_o/addr_o/we_o/wdata_o/be_o` | `pc_stall`, `if_id_stall/flush`, `id_ex_stall/bubble`, `redirect_valid/pc`, `lsu_busy` | Core submodules (`pc_unit`..`forwarding_unit`) | `VERIFIED IN RTL` |
+| Program Counter | `pc_unit` | `rtl/riscv_core/pc_unit.sv` | Holds/updates instruction address | `clk_i`, `rst_ni`, `stall_i`, `redirect_i`, `redirect_pc_i` | `pc_o`, `pc_plus4_o`, `imem_req_o`, `imem_addr_o` | `RESET_VECTOR = 32'h0000_0000` | `cpu_core` | `FOUND BUT NOT ANALYZED` |
+| Instruction Decoder | `instruction_decoder` | `rtl/riscv_core/instruction_decoder.sv` | Decodes RV32I instruction fields | `instr_i` (via `if_id_reg`) | Decoded fields | `opcode`, `rd`, `rs1`, `rs2`, `funct3`, `funct7` | `cpu_core` | `FOUND BUT NOT ANALYZED` |
+| Control Unit | `control_unit` | `rtl/riscv_core/control_unit.sv` | Generates datapath/ALU/mem control | Decoded opcode/funct | Control signals | ALU/Mem/WB/Branch control | `cpu_core` | `FOUND BUT NOT ANALYZED` |
+| Register File | `register_file` | `rtl/riscv_core/register_file.sv` | 32x32-bit general purpose registers | `rs1`, `rs2`, `rd`, `wdata`, `we` | `rdata1`, `rdata2` | `x0` hardwired to 0 | `cpu_core` | `FOUND BUT NOT ANALYZED` |
+| ALU | `alu` | `rtl/riscv_core/alu.sv` | Arithmetic, logic, shift, comparison | Operands A/B, `alu_op` | `result`, flags | EX-stage combinational datapath | `cpu_core` | `FOUND BUT NOT ANALYZED` |
+| Immediate Generator | `immediate_generator` | `rtl/riscv_core/immediate_generator.sv` | Sign/zero-extends RV32I immediates | `instr_i` | 32-bit `imm_o` | I/S/B/U/J formats | `cpu_core` | `FOUND BUT NOT ANALYZED` |
+| Instruction Memory | `instruction_memory` | `rtl/memory/instruction_memory.sv` | 64 KiB dedicated fetch RAM (`0x0000_0000`) | `clk_i`, `rst_ni`, `req_i`, `addr_i` | `rdata_o`, `ready_o`, `error_o` | `BASE_ADDR`, `MEM_SIZE_BYTES = 65536` | `rv32i_soc_top` | `VERIFIED IN RTL` |
+| Data Memory | `data_memory` | `rtl/memory/data_memory.sv` | 64 KiB byte-masked RAM (`0x1000_0000`) | `clk_i`, `rst_ni`, `req_i`, `we_i`, `addr_i`, `wdata_i`, `be_i[3:0]` | `rdata_o`, `ready_o`, `error_o` | `BASE_ADDR = 32'h1000_0000` | `bus_interconnect` (Slave 0) | `VERIFIED IN RTL` |
+| Hazard Detection Unit | `hazard_unit` | `rtl/riscv_core/hazard_unit.sv` | Load-use stall & control-hazard flush | ID/EX/LSU signals | `hz_stall_if/id`, `hz_bubble_id_ex`, `hz_flush_if_id` | Load-use 1-bubble + EX redirect 2-cycle flush | `cpu_core` | `FOUND BUT NOT ANALYZED` |
+| Forwarding Unit | `forwarding_unit` | `rtl/riscv_core/forwarding_unit.sv` | EX/MEM & MEM/WB -> EX RAW forwarding | `rs1/rs2` in EX, `rd/we` in MEM/WB | Forward select signals | EX/MEM priority over MEM/WB; `x0` never forwarded | `cpu_core` | `FOUND BUT NOT ANALYZED` |
+| Load/Store Unit | `load_store_unit` | `rtl/riscv_core/load_store_unit.sv` | Handles byte/half/word DMEM bus txns | EX/MEM mem req, `dmem_ready_i/rdata_i` | `dmem_req_o/addr_o/we_o/wdata_o/be_o`, `lsu_busy` | Freezes pipeline on wait states | `cpu_core` | `FOUND BUT NOT ANALYZED` |
+| Bus Interconnect | `bus_interconnect` | `rtl/bus/bus_interconnect.sv` | 1-master, 5-slave address decoder & mux | `m_req/addr/we/wdata/be`, `s0..s4_ready/rdata/error` | `m_ready/rdata/error`, `s0..s4_req/addr/we/wdata/be` | `sel_dmem`, `sel_uart`, `sel_spi`, `sel_timer`, `sel_irq` | `rv32i_soc_top` | `VERIFIED IN RTL` |
+| Peripherals | `uart_controller`, `spi_master`, `timer`, `interrupt_controller` | `rtl/peripherals/*.sv` | UART (8-N-1), SPI (Modes 0-3), Timer, 4-ch IntCtrl | Bus slave IF (`s1..s4`), external I/O | `ready_o`, `rdata_o`, `error_o`, `irq_o` | Slaves 1–4 at `0x2000_0000`–`0x2000_3FFF` | `bus_interconnect`, `rv32i_soc_top` | `FOUND BUT NOT ANALYZED` |
 
 ---
 
@@ -114,58 +114,55 @@ flowchart LR
 
 ---
 
-## 6. Memory Architecture
-*Status: `NOT FOUND` — Awaiting reference RTL.*
+## 6. Memory Architecture (`VERIFIED IN RTL`)
+- **Harvard Architecture:** Separate dedicated instruction fetch port (`instruction_memory`) and data/MMIO bus (`bus_interconnect` -> `data_memory` / peripherals).
+- **Address & Data Width:** 32-bit addresses, 32-bit data words, 4-bit byte-enable (`be_i[3:0]`) on data bus.
+- **Latency:** Single-cycle synchronous read on `instruction_memory` (paired with a 1-entry skid buffer in `cpu_core`) and single-cycle synchronous read/write on `data_memory`.
 
-Key questions to answer once RTL is available:
-- Is memory Harvard-style (separate IMEM and DMEM) or unified/Von Neumann?
-- What are the exact address widths, data widths (expected 32-bit), and memory sizes?
-- Are memories synchronous (1-cycle latency) or combinational?
-- How is program initialization handled (`$readmemh` / `.hex` / `.mem`)?
-
-### Placeholder Memory Map
+### Verified Memory Map
 | Region | Base Address | End Address | Size | Access | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Instruction Memory | `TBD` | `TBD` | `TBD` | R/X | `NEEDS CONFIRMATION` |
-| Data Memory | `TBD` | `TBD` | `TBD` | R/W | `NEEDS CONFIRMATION` |
-| Peripheral Region | `TBD` | `TBD` | `TBD` | R/W | `NEEDS CONFIRMATION` |
-| Security MMIO (Planned) | `TBD` | `TBD` | `TBD` | R/W | `PROPOSED` |
+| Instruction Memory | `0x0000_0000` | `0x0000_FFFF` | 64 KiB | R/X (Dedicated Port) | `VERIFIED IN RTL` |
+| Data Memory (Slave 0) | `0x1000_0000` | `0x1000_FFFF` | 64 KiB | R/W (`be_i[3:0]`) | `VERIFIED IN RTL` |
+| UART Controller (Slave 1) | `0x2000_0000` | `0x2000_0FFF` | 4 KiB | R/W MMIO | `VERIFIED IN RTL` |
+| SPI Master (Slave 2) | `0x2000_1000` | `0x2000_1FFF` | 4 KiB | R/W MMIO | `VERIFIED IN RTL` |
+| Timer (Slave 3) | `0x2000_2000` | `0x2000_2FFF` | 4 KiB | R/W MMIO | `VERIFIED IN RTL` |
+| Interrupt Controller (Slave 4) | `0x2000_3000` | `0x2000_3FFF` | 4 KiB | R/W MMIO | `VERIFIED IN RTL` |
+| Security MMIO (Planned Slave 5) | `0x2000_4000` (Proposed) | `0x2000_4FFF` (Proposed) | 4 KiB | R/W MMIO | `PROPOSED` |
 
 ---
 
-## 7. Bus and Crossbar Architecture
-*Status: `NOT FOUND` — Awaiting reference RTL.*
-
-To be determined from RTL:
-- Bus protocol (e.g., Wishbone, AXI4-Lite, AHB-Lite, or custom valid/ready).
-- Single-master vs. multi-master/crossbar topology.
-- Address decoding logic and wait-state/stall propagation to the CPU pipeline.
+## 7. Bus and Crossbar Architecture (`VERIFIED IN RTL`)
+- **Topology:** Custom single-master (`cpu_core` LSU), 5-slave interconnect (`bus_interconnect.sv`).
+- **Protocol:** Synchronous request/ready handshake (`req`, `we`, `addr[31:0]`, `wdata[31:0]`, `be[3:0]` -> `ready`, `rdata[31:0]`, `error`).
+- **Decoding & Error Handling:** Full combinational address decode generating strictly one-hot `s0_req_o`..`s4_req_o`. Unmapped addresses immediately return `ready=1`, `error=1`, `rdata=32'h0`.
+- **Pipeline Wait-State Support:** When a slave deasserts `ready`, `lsu_busy` in `cpu_core` freezes all 5 pipeline stages.
 
 ---
 
-## 8. Peripheral Inventory
-*Status: `NOT FOUND` — Awaiting reference RTL.*
+## 8. Peripheral Inventory (`FOUND BUT NOT ANALYZED` in detail; instantiated in `rv32i_soc_top.sv`)
 
 | Peripheral | Presence | Module Name | MMIO Base | Interrupts | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| UART | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| SPI | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Timer | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| GPIO | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
-| Interrupt Controller | `TBD` | `TBD` | `TBD` | `TBD` | `NOT FOUND` |
+| UART | Present (Slave 1) | `uart_controller` | `0x2000_0000` | `uart_irq` | `FOUND BUT NOT ANALYZED` |
+| SPI | Present (Slave 2) | `spi_master` | `0x2000_1000` | `spi_irq` | `FOUND BUT NOT ANALYZED` |
+| Timer | Present (Slave 3) | `timer` | `0x2000_2000` | `timer_irq` | `FOUND BUT NOT ANALYZED` |
+| Interrupt Controller | Present (Slave 4) | `interrupt_controller` | `0x2000_3000` | Aggregates `uart/spi/timer/ext_irq` -> `irq_o` | `FOUND BUT NOT ANALYZED` |
 
 ---
 
 ## 9. Verification Environment
-*Status: `NOT FOUND` — Awaiting reference RTL and testbenches.*
-- Local simulator verified available: `iverilog` + `vvp` + `gtkwave`.
-- Reference testbench top module, simulation scripts, `.hex` test programs, assertions, and regression suites are not yet present in `SecureCore-RV32I`.
+- **Local Simulator:** `iverilog` + `vvp` + `gtkwave` (verified working).
+- **Imported Testbenches:** Unit tests (`tb/processor/unit/*.sv`), system tests (`tb/processor/system/*.sv`), and bus/memory models (`tb/processor/models/*.sv`).
+- **Imported Software:** Assembly and `.hex` test programs in `software/`.
 
 ---
 
 ## 10. Baseline Simulation Status
-- **Status:** **NOT ATTEMPTED** (no RTL or testbench files are present in the workspace yet).
-- Detailed template recorded in [baseline_verification.md](file:///c:/Users/Harshvardhan/Downloads/SecureCore-RV32I/reports/baseline_verification.md).
+- **Status:** **PASSED (Baseline Subset Verified)**
+- `tb_bus_interconnect`: **11 Tests, 0 Failures**
+- `tb_rv32i_soc_top`: **6 Tests, 0 Failures**
+- Full details recorded in [baseline_verification.md](file:///c:/Users/Harshvardhan/Downloads/SecureCore-RV32I/reports/baseline_verification.md).
 
 ---
 

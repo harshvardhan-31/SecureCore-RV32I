@@ -1,14 +1,17 @@
 # Baseline Verification Report — SecureCore-RV32I
 
 **Date:** 2026-12-05  
-**Phase:** Day 1 — Baseline Environment & Verification Setup  
-**Target:** Existing RV32I SoC (`RV32I-RISC-V-SoC-Design-and-Verification` reference)
+**Phase:** Day 2 — Baseline RTL Import & Simulation Verification  
+**Target:** Baseline RV32I SoC (imported from `RV32I-RISC-V-SoC-Design-and-Verification`)
 
 ---
 
 ## 1. Execution Summary
-- **Simulation Status:** **NOT ATTEMPTED**
-- **Reason:** No baseline RTL or testbench files are currently present in `c:\Users\Harshvardhan\Downloads\SecureCore-RV32I`.
+- **Simulation Status:** **PASSED (Baseline Subset Verified)**
+- **Simulator:** Icarus Verilog (`iverilog -g2012 -Wall`) + `vvp`
+- **Observed Results:**
+  - `tb_bus_interconnect`: **11 Tests, 0 Failures**
+  - `tb_rv32i_soc_top`: **6 Tests, 0 Failures**
 
 ---
 
@@ -16,42 +19,37 @@
 
 | Item | Value / Status | Notes |
 | :--- | :--- | :--- |
-| **Testbench Files** | `NOT FOUND` | Awaiting import from reference repo |
-| **Testbench Top Module** | `TBD` | To be identified after RTL inspection |
-| **Simulation Scripts** | `NOT FOUND` | Will be placed in `simulation/` |
-| **Supported Simulator** | `iverilog` + `vvp` | Verified installed (`C:\iverilog\bin\`) |
+| **Testbench Files** | `tb/processor/unit/*.sv`, `tb/processor/system/*.sv`, `tb/processor/models/*.sv` | Imported from reference repo |
+| **Testbench Top Modules** | `tb_rv32i_soc_top`, `tb_bus_interconnect`, etc. | Located in `tb/processor/` |
+| **Supported Simulator** | `iverilog` + `vvp` | Verified working (`C:\iverilog\bin\`) |
 | **Waveform Viewer** | `gtkwave` | Verified installed (`C:\iverilog\gtkwave\bin\`) |
-| **Test Programs** | `NOT FOUND` | Will be placed in `software/` |
-| **Existing Assertions** | `NOT FOUND` | Will be placed in `assertions/` |
-| **Regression Suite** | `NOT FOUND` | To be configured after baseline run |
+| **Test Programs** | `software/` (`asm/`, `hex/`, `phase5/`, `linker/`) | Imported from reference repo |
 
 ---
 
-## 3. Baseline Simulation Commands (Template)
-Once the baseline RTL and testbench are imported into `rtl/` and `tb/processor/`, simulation with Icarus Verilog will follow:
+## 3. Executed Baseline Simulation Commands
 
 ```powershell
-# Compile RTL and testbench (replace <filelist> and <tb_top> after inspection)
-iverilog -g2012 -o simulation/baseline_sim.vvp -f simulation/baseline.f
+# Bus Interconnect Unit Test
+iverilog -g2012 -Wall -o simulation/tb_bus_interconnect.vvp tb/processor/unit/tb_bus_interconnect.sv rtl/bus/bus_interconnect.sv
+vvp simulation/tb_bus_interconnect.vvp
 
-# Run simulation
-vvp simulation/baseline_sim.vvp
-
-# Inspect waveforms (optional)
-gtkwave simulation/baseline.vcd
+# Full SoC Top-Level System Test
+iverilog -g2012 -Wall -o simulation/tb_rv32i_soc_top.vvp tb/processor/system/tb_rv32i_soc_top.sv rtl/riscv_core/*.sv rtl/memory/*.sv rtl/bus/bus_interconnect.sv rtl/peripherals/*.sv rtl/integration/rv32i_soc_top.sv
+vvp simulation/tb_rv32i_soc_top.vvp
 ```
 
 ---
 
-## 4. Test Case Results (Placeholder)
+## 4. Test Case Results
 
-| Test ID | Test Name | Type | Expected Output | Observed Output | Status |
+| Test ID | Testbench | Scope | Expected Output | Observed Output | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `BASE-001` | `TBD` | Functional | `TBD` | `N/A` | `NOT RUN` |
+| `BASE-001` | `tb_bus_interconnect` | 5-slave address decode + unmapped error | 11/11 pass | `11 Tests, 0 Failures` | **PASS** |
+| `BASE-002` | `tb_rv32i_soc_top` | CPU store/load, Timer MMIO IRQ, 2-flop sync | 6/6 pass | `6 Tests, 0 Failures` | **PASS** |
 
 ---
 
-## 5. Toolchain Limitations & Notes
+## 5. Toolchain Notes
+- `iverilog` emits benign `sorry: constant selects in always_* processes are not currently supported` warnings on `always_comb` bit-slices; simulation semantics and results are unaffected.
 - `verilator`, `yosys`, `make`, and `riscv64-unknown-elf-gcc` are not currently on `PATH`.
-- Baseline Verilog/SystemVerilog simulation is fully supported via `iverilog` (`-g2012`) and `vvp`.
-- If C/assembly firmware compilation is needed in later weeks, a RISC-V GCC toolchain (or precompiled `.hex` generator via Python) will need to be configured.

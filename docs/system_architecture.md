@@ -10,12 +10,12 @@
 
 ```mermaid
 flowchart TB
-    subgraph Baseline_SoC["Baseline RV32I SoC (Status: UNKNOWN - Pending RTL Inspection)"]
-        CORE["RV32I 5-Stage Core\n(IF / ID / EX / MEM / WB)\n[UNKNOWN]"]
-        IMEM["Instruction Memory\n[UNKNOWN]"]
-        DMEM["Data Memory\n[UNKNOWN]"]
-        BUS["System Bus / Crossbar\n[UNKNOWN]"]
-        PERIPH["Existing Peripherals\n(UART / Timer / GPIO / etc.)\n[UNKNOWN]"]
+    subgraph Baseline_SoC["Baseline RV32I SoC (Status: EXISTING - Verified in RTL)"]
+        CORE["RV32I 5-Stage Core (cpu_core)\n(IF / ID / EX / MEM / WB)\n[EXISTING]"]
+        IMEM["Instruction Memory\n0x0000_0000 - 0x0000_FFFF (64 KiB)\n[EXISTING]"]
+        DMEM["Data Memory (Slave 0)\n0x1000_0000 - 0x1000_FFFF (64 KiB)\n[EXISTING]"]
+        BUS["Custom Bus Interconnect\n(1 Master, 5 Slaves)\n[EXISTING]"]
+        PERIPH["Existing Peripherals (Slaves 1-4)\nUART / SPI / Timer / IntCtrl\n[EXISTING]"]
 
         CORE <--> IMEM
         CORE <--> BUS
@@ -73,13 +73,14 @@ flowchart TB
    - Detects hardware anomalies (e.g., FSM illegal state transitions, redundant check mismatches, unexpected crypto aborts).
    - Coordinates safe recovery: stalling/trapping the core, zeroizing keys/crypto state, and logging fault status.
 
-## 3. Baseline Memory Map (Placeholder)
-> [!NOTE]
-> No baseline RTL is present in the workspace yet. Do not assume addresses or bus protocols until the reference RTL is inspected.
+## 3. Baseline Memory Map (Verified in `bus_interconnect.sv` & `rv32i_soc_top.sv`)
 
-| Region | Base Address | End Address | Size | Target | Status |
+| Region | Base Address | End Address | Size | Target / Slave | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Instruction Memory | `TBD` | `TBD` | `TBD` | `UNKNOWN` | `NEEDS CONFIRMATION` |
-| Data Memory | `TBD` | `TBD` | `TBD` | `UNKNOWN` | `NEEDS CONFIRMATION` |
-| Existing Peripherals | `TBD` | `TBD` | `TBD` | `UNKNOWN` | `NEEDS CONFIRMATION` |
-| Security MMIO Subsystem | `TBD` | `TBD` | `TBD` | `PROPOSED` | `PROPOSED` |
+| Instruction Memory | `0x0000_0000` | `0x0000_FFFF` | 64 KiB | `instruction_memory` (Dedicated Fetch Port) | `EXISTING` |
+| Data Memory | `0x1000_0000` | `0x1000_FFFF` | 64 KiB | `data_memory` (Bus Slave 0) | `EXISTING` |
+| UART Controller | `0x2000_0000` | `0x2000_0FFF` | 4 KiB | `uart_controller` (Bus Slave 1) | `EXISTING` |
+| SPI Master | `0x2000_1000` | `0x2000_1FFF` | 4 KiB | `spi_master` (Bus Slave 2) | `EXISTING` |
+| Timer | `0x2000_2000` | `0x2000_2FFF` | 4 KiB | `timer` (Bus Slave 3) | `EXISTING` |
+| Interrupt Controller | `0x2000_3000` | `0x2000_3FFF` | 4 KiB | `interrupt_controller` (Bus Slave 4) | `EXISTING` |
+| Security MMIO Subsystem | `0x2000_4000` (Proposed) | `0x2000_4FFF` (Proposed) | 4 KiB | Security MMIO (Proposed Bus Slave 5) | `PROPOSED` |

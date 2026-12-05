@@ -6,8 +6,8 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 
 ## Week 1: Existing SoC Analysis and Architecture
 - [x] **Day 1:** Inspect development environment, initialize `SecureCore-RV32I` repository, verify Git remote, create directory structure, and document baseline templates & proposed security architecture.
-- [ ] **Day 2:** Import/inspect reference RV32I SoC RTL from `RV32I-RISC-V-SoC-Design-and-Verification` and catalog all core, memory, bus, and peripheral modules.
-- [ ] **Day 3:** Analyze the 5-stage pipeline, hazard detection, forwarding, and branch/flush control in actual RTL; update `docs/day1_soc_analysis.md`.
+- [x] **Day 2:** Import/inspect reference RV32I SoC RTL from `RV32I-RISC-V-SoC-Design-and-Verification`, catalog all core/memory/bus/peripheral modules, and complete detailed 5-stage pipeline, control, hazard, and forwarding analysis (`docs/day2_pipeline_analysis.md`).
+- [ ] **Day 3:** Analyze peripheral internals (`uart_controller`, `spi_master`, `timer`, `interrupt_controller`) and finalize Security MMIO / telemetry integration specs.
 - [ ] **Day 4:** Document exact baseline memory map, bus protocol, address decoding, and peripheral MMIO interfaces.
 - [ ] **Day 5:** Run and verify baseline simulation in `iverilog`/`vvp`; record baseline pass/fail results in `reports/baseline_verification.md`.
 - [ ] **Day 6:** Define Security MMIO register map, bus integration strategy, and pipeline telemetry tap points.
