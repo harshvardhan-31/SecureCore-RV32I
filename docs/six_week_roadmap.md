@@ -7,8 +7,8 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 ## Week 1: Existing SoC Analysis and Architecture
 - [x] **Day 1:** Inspect development environment, initialize `SecureCore-RV32I` repository, verify Git remote, create directory structure, and document baseline templates & proposed security architecture.
 - [x] **Day 2:** Import/inspect reference RV32I SoC RTL from `RV32I-RISC-V-SoC-Design-and-Verification`, catalog all core/memory/bus/peripheral modules, and complete detailed 5-stage pipeline, control, hazard, and forwarding analysis (`docs/day2_pipeline_analysis.md`).
-- [ ] **Day 3:** Analyze peripheral internals (`uart_controller`, `spi_master`, `timer`, `interrupt_controller`) and finalize Security MMIO / telemetry integration specs.
-- [ ] **Day 4:** Document exact baseline memory map, bus protocol, address decoding, and peripheral MMIO interfaces.
+- [x] **Day 3:** Analyze instruction/data memory, `bus_interconnect`, read/write transactions, arbitration, and peripheral MMIO (`uart_controller`, `spi_master`, `timer`, `interrupt_controller`); document security integration points and proposed Slave 5 bus interface (`docs/day3_memory_bus_analysis.md`).
+- [ ] **Day 4:** Run full baseline unit & system testbench suite (`tb_cpu_core`, `tb_cpu_forwarding`, `tb_hazard_integration`, `tb_soc_bus_integration`, peripheral unit tests) and complete baseline verification sign-off.
 - [ ] **Day 5:** Run and verify baseline simulation in `iverilog`/`vvp`; record baseline pass/fail results in `reports/baseline_verification.md`.
 - [ ] **Day 6:** Define Security MMIO register map, bus integration strategy, and pipeline telemetry tap points.
 - [ ] **Day 7:** Week 1 architecture review, finalize interface specifications in `docs/system_architecture.md`, and freeze baseline integration plan.
