@@ -9,9 +9,9 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 - [x] **Day 2:** Import/inspect reference RV32I SoC RTL from `RV32I-RISC-V-SoC-Design-and-Verification`, catalog all core/memory/bus/peripheral modules, and complete detailed 5-stage pipeline, control, hazard, and forwarding analysis (`docs/day2_pipeline_analysis.md`).
 - [x] **Day 3:** Analyze instruction/data memory, `bus_interconnect`, read/write transactions, arbitration, and peripheral MMIO (`uart_controller`, `spi_master`, `timer`, `interrupt_controller`); document security integration points and proposed Slave 5 bus interface (`docs/day3_memory_bus_analysis.md`).
 - [x] **Day 4:** **Security Peripheral Register Design** — *Learning:* Memory-mapped register architecture, peripheral access permissions, register offsets, hardware/software interface design, cryptographic accelerator control interface. *Implementation/Documentation:* Complete security register map, bit-field specification, access permissions, reset/error behavior, and software programming sequences (`docs/day4_security_register_map.md`, `docs/security_register_access_policy.md`, `docs/security_peripheral_software_interface.md`).
-- [ ] **Day 5:** Run full baseline unit & system testbench suite (`tb_cpu_core`, `tb_cpu_forwarding`, `tb_hazard_integration`, `tb_soc_bus_integration`, peripheral unit tests) and complete baseline verification sign-off (`reports/baseline_verification.md`).
-- [ ] **Day 6:** Define Security MMIO register map, bus integration strategy, and pipeline telemetry tap points.
-- [ ] **Day 7:** Week 1 architecture review, finalize interface specifications in `docs/system_architecture.md`, and freeze baseline integration plan.
+- [ ] **Day 5:** Full baseline verification and regression sign-off (`tb_cpu_core`, `tb_cpu_forwarding`, `tb_hazard_integration`, `tb_soc_bus_integration`, peripheral unit tests) in `reports/baseline_verification.md`.
+- [ ] **Day 6:** Ascon fundamentals and NIST SP 800-232 specification study (AEAD128 parameters, IV, padding, and domain separation).
+- [ ] **Day 7:** Ascon 320-bit state, permutation structure ($p^{12}$/$p^8$), and Week 1 architecture review.
 
 ---
 

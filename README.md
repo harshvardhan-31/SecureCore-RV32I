@@ -2,8 +2,8 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 4 — Security Peripheral Register Map and MMIO Interface Design (Complete)**  
-> This project is actively under development. The baseline RV32I SoC RTL has been analyzed and the Security Peripheral MMIO register specification is complete; security RTL (`PROPOSED`) will be implemented in Weeks 2–6.
+> **Project Status:** **Current phase: Day 4 — Security Peripheral Register Map & Audit (Complete)**  
+> This project is actively under development. The baseline RV32I SoC RTL has been imported and verified; **Ascon-AEAD128, key management, nonce management, and runtime security monitoring RTL are NOT yet implemented** (`PROPOSED` for Weeks 2–6).
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
 - **Baseline Reference Project:** https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
@@ -108,5 +108,5 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
   - Day 1: Repository initialization, directory structure, conceptual architecture, and 6-week roadmap.
   - Day 2: Baseline SoC RTL & testbench import, `iverilog`/`vvp` baseline verification, full 5-stage pipeline/hazard/forwarding analysis ([day2_pipeline_analysis.md](docs/day2_pipeline_analysis.md)), and security integration observations ([security_integration_observations.md](docs/security_integration_observations.md)).
   - Day 3: Instruction/data memory, `bus_interconnect` protocol/transactions, and peripheral MMIO analysis ([day3_memory_bus_analysis.md](docs/day3_memory_bus_analysis.md)), security integration points ([day3_security_integration_points.md](docs/day3_security_integration_points.md)), and proposed Slave 5 bus interface ([proposed_security_bus_integration.md](docs/proposed_security_bus_integration.md)).
-  - Day 4: Complete MMIO register map for Ascon-AEAD128, Nonce Manager, Key Manager, Security Monitor, Fault/Recovery, and Interrupts ([day4_security_register_map.md](docs/day4_security_register_map.md)), access policy ([security_register_access_policy.md](docs/security_register_access_policy.md)), and software interface ([security_peripheral_software_interface.md](docs/security_peripheral_software_interface.md)).
-- **Next (Day 5):** Run the full baseline unit and system testbench suite in `iverilog`/`vvp` and record sign-off results in [baseline_verification.md](reports/baseline_verification.md).
+  - Day 4: Complete MMIO register map (with separated TX/RX nonce and tag in/out paths, reset-safe nonce strategy, and pre-auth plaintext gating) ([day4_security_register_map.md](docs/day4_security_register_map.md)), access policy ([security_register_access_policy.md](docs/security_register_access_policy.md)), and software interface ([security_peripheral_software_interface.md](docs/security_peripheral_software_interface.md)).
+- **Next (Day 5):** Full baseline verification and regression sign-off across all unit and system testbenches in `iverilog`/`vvp`, recorded in [baseline_verification.md](reports/baseline_verification.md).

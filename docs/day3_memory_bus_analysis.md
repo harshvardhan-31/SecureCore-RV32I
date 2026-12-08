@@ -141,8 +141,8 @@ sequenceDiagram
 ---
 
 ## 10. Security Integration Opportunities & Proposed Bus Interface
-- Detailed security integration points: [day3_security_integration_points.md](file:///c:/Users/Harshvardhan/Downloads/SecureCore-RV32I/docs/day3_security_integration_points.md)
-- Proposed Slave 5 Security MMIO bus specification: [proposed_security_bus_integration.md](file:///c:/Users/Harshvardhan/Downloads/SecureCore-RV32I/docs/proposed_security_bus_integration.md)
+- Detailed security integration points: [day3_security_integration_points.md](day3_security_integration_points.md)
+- Proposed Slave 5 Security MMIO bus specification: [proposed_security_bus_integration.md](proposed_security_bus_integration.md)
 
 ---
 

@@ -223,7 +223,7 @@ flowchart TD
 ---
 
 ## 14. Potential Security Integration Points
-Documented in detail in [security_integration_observations.md](file:///c:/Users/Harshvardhan/Downloads/SecureCore-RV32I/docs/security_integration_observations.md).
+Documented in detail in [security_integration_observations.md](security_integration_observations.md).
 
 ---
 

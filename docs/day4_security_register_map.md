@@ -77,10 +77,10 @@ flowchart LR
 | `0x020` | `CRYPTO_DATA_LEN` | 32 | RW | `0x0000_0000` | B | Plaintext/Ciphertext length in bytes |
 | `0x024` | `CRYPTO_DATA_IN` | 32 | WO | `0x0000_0000` | B | 32-bit input word port (AD / PT / CT) |
 | `0x028` | `CRYPTO_DATA_OUT` | 32 | RO | `0x0000_0000` | B | 32-bit output word port (CT / PT) |
-| `0x02C` | `CRYPTO_TAG0` | 32 | RW/RO* | `0x0000_0000` | B | 128-bit Tag word 0 `[31:0]` |
-| `0x030` | `CRYPTO_TAG1` | 32 | RW/RO* | `0x0000_0000` | B | 128-bit Tag word 1 `[63:32]` |
-| `0x034` | `CRYPTO_TAG2` | 32 | RW/RO* | `0x0000_0000` | B | 128-bit Tag word 2 `[95:64]` |
-| `0x038` | `CRYPTO_TAG3` | 32 | RW/RO* | `0x0000_0000` | B | 128-bit Tag word 3 `[127:96]` |
+| `0x02C` | `CRYPTO_TAG_OUT0` | 32 | RO | `0x0000_0000` | B | Generated 128-bit Tag output `[31:0]` (Encrypt) |
+| `0x030` | `CRYPTO_TAG_OUT1` | 32 | RO | `0x0000_0000` | B | Generated 128-bit Tag output `[63:32]` (Encrypt) |
+| `0x034` | `CRYPTO_TAG_OUT2` | 32 | RO | `0x0000_0000` | B | Generated 128-bit Tag output `[95:64]` (Encrypt) |
+| `0x038` | `CRYPTO_TAG_OUT3` | 32 | RO | `0x0000_0000` | B | Generated 128-bit Tag output `[127:96]` (Encrypt) |
 | `0x040` | `KEY_ID` | 32 | RW | `0x0000_0000` | C | Active key slot selector (`[2:0]`) |
 | `0x044` | `KEY_STATUS` | 32 | RO | `0x0000_0000` | C | Key valid, locked, zeroized, load_err |
 | `0x048` | `KEY_LOAD_CTRL` | 32 | WO/RW | `0x0000_0000` | C | Commit key, lock slot, zeroize key |
@@ -89,10 +89,18 @@ flowchart LR
 | `0x060` | `NONCE_CTRL` | 32 | RW | `0x0000_0001` | D | Auto-bind on encrypt, rekey-reset, lock |
 | `0x064` | `NONCE_STATUS` | 32 | RO | `0x0000_0000` | D | Valid, allocated, exhausted, overflow, err |
 | `0x068` | `NONCE_REQ` | 32 | W1P | `0x0000_0000` | D | Write `1` to allocate fresh 128-bit nonce |
-| `0x06C` | `NONCE_DATA0` | 32 | RO | `0x0000_0000` | D | Current allocated nonce `[31:0]` |
-| `0x070` | `NONCE_DATA1` | 32 | RO | `0x0000_0000` | D | Current allocated nonce `[63:32]` |
-| `0x074` | `NONCE_DATA2` | 32 | RO | `0x0000_0000` | D | Current allocated nonce `[95:64]` |
-| `0x078` | `NONCE_DATA3` | 32 | RO | `0x0000_0000` | D | Current allocated nonce `[127:96]` |
+| `0x06C` | `NONCE_DATA0` | 32 | RO | `0x0000_0000` | D | Allocated encryption nonce `[31:0]` (HW-managed) |
+| `0x070` | `NONCE_DATA1` | 32 | RO | `0x0000_0000` | D | Allocated encryption nonce `[63:32]` (HW-managed) |
+| `0x074` | `NONCE_DATA2` | 32 | RO | `0x0000_0000` | D | Allocated encryption nonce `[95:64]` (HW-managed) |
+| `0x078` | `NONCE_DATA3` | 32 | RO | `0x0000_0000` | D | Allocated encryption nonce `[127:96]` (HW-managed) |
+| `0x0B0` | `RX_NONCE_DATA0` | 32 | WO | `0x0000_0000` | D | Decryption receive-nonce input `[31:0]` |
+| `0x0B4` | `RX_NONCE_DATA1` | 32 | WO | `0x0000_0000` | D | Decryption receive-nonce input `[63:32]` |
+| `0x0B8` | `RX_NONCE_DATA2` | 32 | WO | `0x0000_0000` | D | Decryption receive-nonce input `[95:64]` |
+| `0x0BC` | `RX_NONCE_DATA3` | 32 | WO | `0x0000_0000` | D | Decryption receive-nonce input `[127:96]` |
+| `0x0C0` | `CRYPTO_TAG_IN0` | 32 | WO | `0x0000_0000` | B | Expected 128-bit Tag input `[31:0]` (Decrypt) |
+| `0x0C4` | `CRYPTO_TAG_IN1` | 32 | WO | `0x0000_0000` | B | Expected 128-bit Tag input `[63:32]` (Decrypt) |
+| `0x0C8` | `CRYPTO_TAG_IN2` | 32 | WO | `0x0000_0000` | B | Expected 128-bit Tag input `[95:64]` (Decrypt) |
+| `0x0CC` | `CRYPTO_TAG_IN3` | 32 | WO | `0x0000_0000` | B | Expected 128-bit Tag input `[127:96]` (Decrypt) |
 | `0x080` | `SECURITY_EVENT_STATUS` | 32 | RO | `0x0000_0000` | E | Sticky security event flags |
 | `0x084` | `SECURITY_EVENT_MASK` | 32 | RW | `0x0000_00FF` | E | Event mask (`1` = enabled) |
 | `0x088` | `SECURITY_EVENT_CLEAR` | 32 | W1C | `0x0000_0000` | E | Write-1-to-clear event flags |
@@ -120,21 +128,24 @@ flowchart LR
   - `[0]` `READY`, `[1]` `FAULTED`, `[2]` `LOCKED`, `[3]` `ALERT_ACTIVE`, `[31:4]` Reserved.
 
 ### Group B: Cryptographic Accelerator (NIST SP 800-232 Ascon-AEAD128)
-- **NIST SP 800-232 Parameters:** 128-bit key, 128-bit nonce, 128-bit tag, 128-bit rate ($r = 16$ bytes), $p^{12}$ initialization/finalization, $p^8$ intermediate permutation.
+- **NIST SP 800-232 Parameters:** 128-bit key, 128-bit nonce, 128-bit tag, 128-bit rate ($r = 16$ bytes = four 32-bit words), $p^{12}$ initialization/finalization, $p^8$ intermediate permutation.
 - **`CRYPTO_CTRL` (`0x010`, RW/W1P):**
-  - `[0]` `START` (W1P): Starts AEAD operation if `KEY_STATUS.VALID`, `NONCE_STATUS.ALLOCATED` (for encrypt), and not `BUSY`/`LOCKED`.
-  - `[1]` `ABORT` (W1P): Aborts active operation and clears internal Ascon state.
+  - `[0]` `START` (W1P): Starts AEAD operation if `KEY_STATUS.VALID`, `NONCE_STATUS.ALLOCATED` (for encrypt) or `RX_NONCE` loaded (for decrypt), and not `BUSY`/`LOCKED`.
+  - `[1]` `ABORT` (W1P): Aborts active operation and clears internal Ascon state (any allocated nonce remains consumed).
   - `[2]` `IRQ_EN` (RW): Enables crypto completion/auth-fail interrupt.
-  - `[3]` `TAG_VERIFY` (W1P): Triggers tag comparison in decryption mode.
+  - `[3]` `TAG_VERIFY` (W1P): Triggers tag comparison in decryption mode (if not auto-verified at end of stream).
 - **`CRYPTO_STATUS` (`0x014`, RO, Reset `0x0000_0001`):**
   - `[0]` `READY`, `[1]` `BUSY`, `[2]` `DONE` (sticky until next `START`), `[3]` `AUTH_FAIL` (decryption tag mismatch), `[4]` `ERR` (invalid command/length/missing nonce or key), `[5]` `IN_READY` (accepting 32-bit word on `CRYPTO_DATA_IN`), `[6]` `OUT_VALID` (32-bit word ready on `CRYPTO_DATA_OUT`).
 - **`CRYPTO_CONFIG` (`0x018`, RW):**
   - `[0]` `OP_MODE` (`0` = Encrypt, `1` = Decrypt).
-  - `[1]` `AD_EN` (`1` = Associated Data present).
+  - `[1]` `AD_EN` (`1` = Associated Data present; `0` = empty AD, AD phase skipped).
   - `[2]` `AUTO_NONCE` (`1` = Hardware automatically allocates nonce on Encrypt `START`).
-- **`CRYPTO_AD_LEN` (`0x01C`, RW) & `CRYPTO_DATA_LEN` (`0x020`, RW):** 32-bit byte lengths. Partial final words are left-aligned in little-endian byte order (NIST SP 800-232 padding applied in hardware using exact byte count `len % 4`).
-- **`CRYPTO_DATA_IN` (`0x024`, WO) & `CRYPTO_DATA_OUT` (`0x028`, RO):** 32-bit word-wide streaming ports (little-endian word order, 4 words = 128-bit rate block).
-- **`CRYPTO_TAG0..3` (`0x02C–0x038`):** 128-bit tag (`TAG0` = `[31:0]` .. `TAG3` = `[127:96]`). In Encrypt mode, hardware writes `TAG0..3` upon completion (`RO` while busy). In Decrypt mode, software writes expected tag to `TAG0..3` before `START`/`TAG_VERIFY`.
+- **`CRYPTO_AD_LEN` (`0x01C`, RW) & `CRYPTO_DATA_LEN` (`0x020`, RW):** 32-bit byte lengths (`0` is valid for empty AD or empty PT/CT).
+  - **Byte Ordering & Partial Final Words:** Consistent with RV32I little-endian memory (`LW`/`SW`) and NIST SP 800-232 byte-to-lane mapping, byte `0` of each 32-bit word occupies bits `[7:0]`. For partial final words (`len % 4 != 0`), valid bytes occupy the least-significant bytes (`[7:0]`, `[15:0]`, or `[23:0]`), and hardware appends the NIST SP 800-232 `0x01` padding byte at index `len % 4`.
+- **`CRYPTO_DATA_IN` (`0x024`, WO) & `CRYPTO_DATA_OUT` (`0x028`, RO):** 32-bit word-wide streaming ports (4 words = 128-bit rate block).
+- **`CRYPTO_TAG_OUT0..3` (`0x02C–0x038`, RO):** Generated 128-bit tag (`TAG_OUT0` = `[31:0]` .. `TAG_OUT3` = `[127:96]`) valid after Encrypt `DONE == 1`.
+- **`CRYPTO_TAG_IN0..3` (`0x0C0–0x0CC`, WO):** Expected 128-bit tag loaded by software before Decrypt `START`.
+- **Authenticated Decryption Plaintext Release Policy (Architectural Requirement):** Unauthenticated plaintext **must not** be released to software as valid plaintext before tag verification succeeds. During Decryption (`OP_MODE=1`), decrypted plaintext is held in an internal buffer (or `OUT_VALID` is gated until tag verification passes). Only when `DONE == 1 && AUTH_FAIL == 0` is `OUT_VALID` asserted for `CRYPTO_DATA_OUT`; if `AUTH_FAIL == 1`, hardware **zeroizes** the buffered plaintext and blocks readout.
 
 ### Group C: Key Management (`0x040–0x050`)
 > [!CAUTION]
@@ -145,17 +156,19 @@ flowchart LR
 - **`KEY_EPOCH` (`0x04C`, RO):** 32-bit monotonic counter incremented on every rekey or zeroization, binding nonces to the active key epoch.
 - **`KEY_PROVISION_DATA` (`0x050`, WO):** Accepts 4 consecutive 32-bit writes (`[31:0]`..`[127:96]`) into the hardware-isolated key slot only when `!KEY_LOCKED`.
 
-### Group D: Nonce Management (`0x060–0x078`)
-- **Hardware/Software Responsibility Split:** Hardware (`nonce_manager`) owns the monotonic 128-bit counter and enforces uniqueness; software either triggers `NONCE_REQ` explicitly or uses `CRYPTO_CONFIG.AUTO_NONCE=1`.
-- **Security Invariants:**
-  1. Encryption **cannot** start (`CRYPTO_STATUS.ERR=1`) without a fresh, unconsumed nonce associated with the current `KEY_ID` and `KEY_EPOCH`.
-  2. A consumed or aborted nonce is **never** returned to the pool.
-  3. Counter overflow (`NONCE_STATUS.OVERFLOW=1`) locks out encryption until rekeying (`KEY_EPOCH` increments).
-  4. On reset, volatile nonce allocation state clears; persistent/counter behavior in FPGA/ASIC simulation initializes safely and requires fresh allocation.
+### Group D: Nonce Management (`0x060–0x078`, `0x0B0–0x0BC`)
+- **Primary Security Invariant (Proposed Requirement):** *"A nonce used for encryption must never be reused with the same cryptographic key."* (This invariant is not enforced until Week 3 `nonce_manager` and `key_manager` RTL are implemented and verified.)
+- **Hardware/Software Responsibility Split:** Hardware (`nonce_manager`) owns the monotonic encryption nonce generator and enforces uniqueness; software either triggers `NONCE_REQ` explicitly or uses `CRYPTO_CONFIG.AUTO_NONCE=1`.
+- **Reset-Safe Nonce Strategy:** Clearing a volatile counter on reset while keeping the same key would cause catastrophic nonce reuse. Therefore, the proposed architecture enforces **defense-in-depth across resets**:
+  1. **Mandatory Rekey / Key Invalidation on Reset:** Hard reset (`rst_ni == 0`) or power loss invalidates volatile key slots (`KEY_STATUS.KEY_VALID = 0`), preventing encryption until a fresh session key is provisioned (or, if non-volatile storage is available on target, a persistent monotonic counter / boot-epoch is restored).
+  2. **Soft Reset Isolation:** `SECURITY_CTRL.SOFT_RST` resets only the Ascon datapath FSM—it **never** resets the monotonic nonce counter or `KEY_EPOCH`.
+  3. **Power Interruption / Aborted Encryption:** A nonce is marked **consumed** upon allocation/start; aborted or interrupted operations **never** return a nonce to the pool.
+  4. **Counter Exhaustion & Overflow:** Approaching the counter limit sets `NONCE_STATUS.EXHAUSTED`; reaching maximum count sets `NONCE_STATUS.OVERFLOW` and **locks out** encryption until rekeying (`KEY_EPOCH` increments).
 - **`NONCE_CTRL` (`0x060`, RW):** `[0]` `AUTO_INC_EN`, `[1]` `LOCK_ON_OVERFLOW`.
 - **`NONCE_STATUS` (`0x064`, RO):** `[0]` `VALID`, `[1]` `ALLOCATED` (ready for 1 encrypt), `[2]` `CONSUMED`, `[3]` `EXHAUSTED` (near limit), `[4]` `OVERFLOW` (lockout), `[5]` `ERR` (duplicate/invalid req).
-- **`NONCE_REQ` (`0x068`, W1P):** Write `1` to allocate a fresh 128-bit nonce bound to `(KEY_ID, KEY_EPOCH)`.
-- **`NONCE_DATA0..3` (`0x06C–0x078`, RO):** Read-only 128-bit allocated nonce for software framing/transmission (in Decrypt mode, software writes received nonce or uses `NONCE_DATA0..3`? Note: in Decrypt mode, `NONCE_DATA0..3` can be `RW` only when `OP_MODE == Decrypt` so software can supply the sender's nonce without affecting the monotonic TX counter).
+- **`NONCE_REQ` (`0x068`, W1P):** Write `1` to allocate a fresh 128-bit encryption nonce bound to `(KEY_ID, KEY_EPOCH)`.
+- **`NONCE_DATA0..3` (`0x06C–0x078`, strictly RO):** Read-only 128-bit allocated encryption nonce for software packet framing. Never writable by software.
+- **`RX_NONCE_DATA0..3` (`0x0B0–0x0BC`, strictly WO):** Dedicated 128-bit receive-nonce input registers for Decryption (`OP_MODE=1`). Writing `RX_NONCE_DATA0..3` supplies the sender's nonce without modifying the hardware-managed encryption nonce counter.
 
 ### Group E: Security Event Monitoring (`0x080–0x090`)
 - **`SECURITY_EVENT_STATUS` (`0x080`, RO):** Hardware-set sticky flags:
@@ -167,7 +180,7 @@ flowchart LR
   - `[5]` `INVALID_CRYPTO_CMD` (start without key/nonce or while busy)
   - `[6]` `CONTROL_FAULT` (FSM illegal state / pipeline anomaly)
   - `[7]` `REPEATED_INVALID_OPS` (threshold exceeded)
-- **`SECURITY_EVENT_MASK` (`0x084`, RW):** `[7:0]` enables event recording/alerting.
+- **`SECURITY_EVENT_MASK` (`0x084`, RW):** `[7:0]` enables interrupt/alert generation (`IRQ_PENDING.SEC_VIOLATION`) for each event bit. `SECURITY_EVENT_STATUS` **always records** detected events regardless of mask for auditability.
 - **`SECURITY_EVENT_CLEAR` (`0x088`, W1C):** Write `1` to clear corresponding sticky bit in `SECURITY_EVENT_STATUS`. **Simultaneous HW event + SW W1C:** Hardware set takes priority (matches `interrupt_controller.sv` & `timer.sv` convention).
 - **`SECURITY_EVENT_COUNT` (`0x08C`, RO):** 32-bit saturating event counter.
 - **`SECURITY_LAST_EVENT` (`0x090`, RO):** `[7:0]` last event code, `[9:8]` severity (`00`=Info, `01`=Warn, `10`=High, `11`=Critical).
@@ -200,24 +213,36 @@ flowchart LR
 ---
 
 ## 8. Conceptual RV32I Assembly Examples
-*(Symbolic `SECURITY_BASE` = provisional `0x2000_4000`; not executable until Week 2–6 RTL is implemented.)*
+*(Conceptual only using symbolic `SECURITY_BASE` = provisional `0x2000_4000`. Not executable until Week 2–6 security RTL and `bus_interconnect` Slave 5 integration exist.)*
 
 ```asm
-# Example: Select Key 0, Request Nonce, Start Encryption, Poll & Read Tag
-    lui  x1, 0x20004          # x1 = SECURITY_BASE (0x2000_4000)
-    lw   x2, 0x004(x1)        # Read SECURITY_STATUS
+# Conceptual Encrypt Sequence: Select Key 0, Request Nonce, Stream 1 Word PT, Read Tag
+    lui  x1, 0x20004          # x1 = SECURITY_BASE (provisional 0x2000_4000)
+    lw   x2, 0x004(x1)        # Read SECURITY_STATUS (check READY & !FAULTED)
     sw   x0, 0x040(x1)        # Select KEY_ID = 0
     addi x3, x0, 1
-    sw   x3, 0x068(x1)        # NONCE_REQ = 1 (allocate fresh nonce)
-    lw   x4, 0x06C(x1)        # Read NONCE_DATA0
+    sw   x3, 0x068(x1)        # NONCE_REQ = 1 (allocate fresh encryption nonce)
+    lw   x4, 0x06C(x1)        # Read NONCE_DATA0 (repeat 0x070..0x078 for full 128b)
+    sw   x0, 0x018(x1)        # CRYPTO_CONFIG: OP_MODE=0 (Encrypt), AD_EN=0
+    sw   x0, 0x01C(x1)        # CRYPTO_AD_LEN = 0 (empty AD)
+    addi x5, x0, 4
+    sw   x5, 0x020(x1)        # CRYPTO_DATA_LEN = 4 bytes
     sw   x3, 0x010(x1)        # CRYPTO_CTRL.START = 1
-poll_loop:
-    lw   x5, 0x014(x1)        # Read CRYPTO_STATUS
-    andi x6, x5, 0x4          # Check DONE bit [2]
-    beq  x6, x0, poll_loop    # Wait until DONE == 1
-    lw   x7, 0x028(x1)        # Read CRYPTO_DATA_OUT
-    lw   x8, 0x02C(x1)        # Read CRYPTO_TAG0
-    lw   x9, 0x080(x1)        # Read SECURITY_EVENT_STATUS
+wait_in:
+    lw   x6, 0x014(x1)        # Read CRYPTO_STATUS
+    andi x7, x6, 0x20         # Check IN_READY bit [5]
+    beq  x7, x0, wait_in
+    sw   x10, 0x024(x1)       # Write 32-bit plaintext word to CRYPTO_DATA_IN
+wait_out:
+    lw   x6, 0x014(x1)
+    andi x7, x6, 0x40         # Check OUT_VALID bit [6]
+    beq  x7, x0, wait_out
+    lw   x11, 0x028(x1)       # Read 32-bit ciphertext from CRYPTO_DATA_OUT
+wait_done:
+    lw   x6, 0x014(x1)
+    andi x7, x6, 0x04         # Check DONE bit [2]
+    beq  x7, x0, wait_done
+    lw   x12, 0x02C(x1)       # Read CRYPTO_TAG_OUT0 (and 0x030..0x038)
     sw   x3, 0x0AC(x1)        # Clear IRQ_PENDING bit 0 (W1C)
 ```
 

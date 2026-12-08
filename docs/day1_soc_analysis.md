@@ -162,7 +162,7 @@ flowchart LR
 - **Status:** **PASSED (Baseline Subset Verified)**
 - `tb_bus_interconnect`: **11 Tests, 0 Failures**
 - `tb_rv32i_soc_top`: **6 Tests, 0 Failures**
-- Full details recorded in [baseline_verification.md](file:///c:/Users/Harshvardhan/Downloads/SecureCore-RV32I/reports/baseline_verification.md).
+- Full details recorded in [baseline_verification.md](../reports/baseline_verification.md).
 
 ---
 
@@ -175,7 +175,7 @@ flowchart LR
 ---
 
 ## 12. Proposed Security Integration
-See [system_architecture.md](file:///c:/Users/Harshvardhan/Downloads/SecureCore-RV32I/docs/system_architecture.md) for the block diagram and component breakdown:
+See [system_architecture.md](system_architecture.md) for the block diagram and component breakdown:
 1. **Ascon-AEAD128 Accelerator (`PROPOSED`)** — NIST SP 800-232 compliant.
 2. **Intelligent Nonce Manager (`PROPOSED`)** — Monotonic/deterministic nonce generation + reuse lock.
 3. **Cryptographic Key Manager (`PROPOSED`)** — Hardware-isolated key storage + zeroization.
