@@ -2,8 +2,8 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 4 — Security Peripheral Register Map & Audit (Complete)**  
-> This project is actively under development. The baseline RV32I SoC RTL has been imported and verified; **Ascon-AEAD128, key management, nonce management, and runtime security monitoring RTL are NOT yet implemented** (`PROPOSED` for Weeks 2–6).
+> **Project Status:** **Current phase: Day 5 — Baseline Regression Verification & Sign-Off (Complete)**  
+> This project is actively under development. The baseline RV32I SoC RTL is verified and signed off (`21/21` testbenches passed); **Ascon-AEAD128, key management, nonce management, and runtime security monitoring RTL are NOT yet implemented** (`PROPOSED` for Weeks 2–6).
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
 - **Baseline Reference Project:** https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
@@ -58,6 +58,7 @@ SecureCore-RV32I/
 │   ├── day3_memory_bus_analysis.md
 │   ├── day3_security_integration_points.md
 │   ├── day4_security_register_map.md
+│   ├── day5_baseline_regression_report.md
 │   ├── proposed_security_bus_integration.md
 │   ├── security_integration_observations.md
 │   ├── security_register_access_policy.md
@@ -96,6 +97,13 @@ SecureCore-RV32I/
 
 Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
 
+## Baseline Verification Status
+- **Simulator Used:** Icarus Verilog `12.0` (`iverilog -g2012 -Wall`) + `vvp`
+- **Available Testbenches:** 16 unit testbenches (`tb/processor/unit/`) and 5 system integration testbenches (`tb/processor/system/`).
+- **Actual Regression Results:** **21 / 21 testbenches passed (`289 / 289` checks passed, `0` failures)** — covering core RV32I execution, pipeline registers, hazard/forwarding, `instruction_memory`, `data_memory`, `bus_interconnect`, `uart_controller`, `spi_master`, `timer`, `interrupt_controller`, and `rv32i_soc_top`.
+- **Full Report:** [day5_baseline_regression_report.md](docs/day5_baseline_regression_report.md)
+- **Known Limitations:** `verilator`, `yosys`, and `riscv64-unknown-elf-gcc` are not installed on `PATH`, so `software/phase5/` architectural/differential tests were not executed; `cpu_core` has no `irq_i` port in baseline; security modules are not yet implemented.
+
 ## Verification Strategy
 - **Baseline Regression:** Verify unmodified RV32I core functionality before adding security hardware.
 - **Cryptographic KATs:** Validate Ascon-AEAD128 against official NIST SP 800-232 test vectors.
@@ -103,10 +111,11 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
 - **Assertions & End-to-End SoC Tests:** Enforce hardware security invariants and run integrated bare-metal workloads.
 
 ## Current Development Status
-- **Phase:** Day 4 — Security Peripheral Register Map and MMIO Interface Design (Complete)
+- **Phase:** Day 5 — Baseline Regression Verification & Sign-Off (Complete)
 - **Completed:**
   - Day 1: Repository initialization, directory structure, conceptual architecture, and 6-week roadmap.
-  - Day 2: Baseline SoC RTL & testbench import, `iverilog`/`vvp` baseline verification, full 5-stage pipeline/hazard/forwarding analysis ([day2_pipeline_analysis.md](docs/day2_pipeline_analysis.md)), and security integration observations ([security_integration_observations.md](docs/security_integration_observations.md)).
+  - Day 2: Baseline SoC RTL & testbench import, full 5-stage pipeline/hazard/forwarding analysis ([day2_pipeline_analysis.md](docs/day2_pipeline_analysis.md)), and security integration observations ([security_integration_observations.md](docs/security_integration_observations.md)).
   - Day 3: Instruction/data memory, `bus_interconnect` protocol/transactions, and peripheral MMIO analysis ([day3_memory_bus_analysis.md](docs/day3_memory_bus_analysis.md)), security integration points ([day3_security_integration_points.md](docs/day3_security_integration_points.md)), and proposed Slave 5 bus interface ([proposed_security_bus_integration.md](docs/proposed_security_bus_integration.md)).
   - Day 4: Complete MMIO register map (with separated TX/RX nonce and tag in/out paths, reset-safe nonce strategy, and pre-auth plaintext gating) ([day4_security_register_map.md](docs/day4_security_register_map.md)), access policy ([security_register_access_policy.md](docs/security_register_access_policy.md)), and software interface ([security_peripheral_software_interface.md](docs/security_peripheral_software_interface.md)).
-- **Next (Day 5):** Full baseline verification and regression sign-off across all unit and system testbenches in `iverilog`/`vvp`, recorded in [baseline_verification.md](reports/baseline_verification.md).
+  - Day 5: Full baseline regression verification and sign-off (`21/21` testbenches, `289/289` checks passed in `iverilog`/`vvp`); see [day5_baseline_regression_report.md](docs/day5_baseline_regression_report.md).
+- **Next (Day 6):** Ascon fundamentals and NIST SP 800-232 specification study (AEAD128 parameters, IV, padding, and domain separation).

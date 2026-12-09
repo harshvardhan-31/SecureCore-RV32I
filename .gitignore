@@ -26,6 +26,7 @@ vsim.wlf
 *.str
 build/
 dist/
+sim_out/
 
 # Python
 __pycache__/

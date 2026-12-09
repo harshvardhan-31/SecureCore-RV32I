@@ -1,17 +1,15 @@
 # Baseline Verification Report — SecureCore-RV32I
 
-**Date:** 2026-12-05  
-**Phase:** Day 2 — Baseline RTL Import & Simulation Verification  
+**Date:** 2026-12-09  
+**Phase:** Day 5 — Baseline Regression Verification & Sign-Off  
 **Target:** Baseline RV32I SoC (imported from `RV32I-RISC-V-SoC-Design-and-Verification`)
 
 ---
 
 ## 1. Execution Summary
-- **Simulation Status:** **PASSED (Baseline Subset Verified)**
-- **Simulator:** Icarus Verilog (`iverilog -g2012 -Wall`) + `vvp`
-- **Observed Results:**
-  - `tb_bus_interconnect`: **11 Tests, 0 Failures**
-  - `tb_rv32i_soc_top`: **6 Tests, 0 Failures**
+- **Simulation Status:** **SIGNED OFF (21/21 Testbenches Passed, 289/289 Checks Passed, 0 Failures)**
+- **Simulator:** Icarus Verilog `12.0` (`iverilog -g2012 -Wall`) + `vvp`
+- **Full Regression Report:** See [day5_baseline_regression_report.md](../docs/day5_baseline_regression_report.md) for per-testbench results, commands, and feature matrix.
 
 ---
 
