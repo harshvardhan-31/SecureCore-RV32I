@@ -114,7 +114,7 @@ Associated Data ($A$) is authenticated (bound into the tag) **without** being en
 ---
 
 ## 8. Plaintext Processing (Encryption)
-1. Pad $P$ with `0x01` + zeros to a multiple of 128 bits ($P_1, \dots, P_t$). If $|P| = 0$, absorb a single padded `0x01` block into $S_0$? Wait—in NIST SP 800-232: for $|P| > 0$, split into full 128-bit blocks $P_1 \dots P_{t-1}$ and final (possibly empty/partial) block $\tilde{P}_t$ of length $0 \le \ell < 16$ bytes:
+Split $P$ into full 128-bit blocks $P_1 \dots P_{t-1}$ and a final block $\tilde{P}_t$ of length $0 \le \ell < 16$ bytes (for $|P| = 0$, $\tilde{P}_t$ is empty with $\ell = 0$):
    - **Full blocks ($i = 1 \dots t-1$):**
      $$S_0 \leftarrow S_0 \oplus P_{i,0},\quad S_1 \leftarrow S_1 \oplus P_{i,1},\quad C_i = (S_0, S_1),\quad S \leftarrow p^8(S)$$
    - **Final block ($\tilde{P}_t$, padded with `0x01` at byte $\ell$):**
@@ -149,8 +149,7 @@ flowchart LR
 
 ## 10. Finalization
 1. **Key Injection:**
-   $$S \leftarrow S \oplus (0^{128} \parallel K_0 \parallel K_1 \parallel 0^{64}) \quad \text{i.e., } S_1 \leftarrow S_1 \oplus K_0,\; S_2 \leftarrow S_2 \oplus K_1$$
-   *(Wait—check rate $r=128$: $S_0, S_1$ is rate, $S_2, S_3, S_4$ is capacity; $K$ is XORed immediately after the rate: $S_2 \leftarrow S_2 \oplus K_0,\; S_3 \leftarrow S_3 \oplus K_1$! Let's be exact: $S \leftarrow S \oplus (0^{128} \parallel K \parallel 0^{64})$ means $S_2 \oplus K_0$ and $S_3 \oplus K_1$.)*
+   $$S \leftarrow S \oplus (0^{128} \parallel K_0 \parallel K_1 \parallel 0^{64}) \quad \text{i.e., } S_2 \leftarrow S_2 \oplus K_0,\; S_3 \leftarrow S_3 \oplus K_1$$
 2. **Final Permutation:** Apply `Ascon-p[12]` ($S \leftarrow p^{12}(S)$).
 3. **Tag Extraction:**
    $$T = (S_3 \oplus K_0) \parallel (S_4 \oplus K_1)$$
@@ -200,3 +199,68 @@ Independent 64-bit right-rotations ($\ggg$) and XORs provide full bit diffusion 
 | :--- | :---: | :--- | :--- |
 | `Ascon-p[12]` | 12 | Initialization and Finalization | Yes (NIST SP 800-232) |
 | `Ascon-p[8]` | 8 | Associated Data and Plaintext/Ciphertext block absorption | Yes (NIST SP 800-232) |
+
+---
+
+## 17. Hardware Implementation Requirements (`PROPOSED` for Day 7+)
+
+| Hardware Block | Purpose | Required Inputs | Required Outputs | Day 7 Implementation |
+| :--- | :--- | :--- | :--- | :--- |
+| **320-bit State Register** | Stores five 64-bit state words (`x0..x4`) | `clk_i`, `rst_ni`, `state_we`, `next_state[319:0]` | `state_q[319:0]` | Yes |
+| **Round Counter** | Tracks permutation round index (`0..11` or `4..11`) | `clk_i`, `rst_ni`, `start_i`, `num_rounds` | `round_idx[3:0]`, `done_o` | Yes |
+| **Round Constant Gen ($p_C$)** | Generates `c_r = ((4'hF - r) << 4) \| r` | `round_idx[3:0]` | `rc[7:0]` (XORed into `x2[7:0]`) | Yes |
+| **Substitution Layer ($p_S$)** | 64-wide bit-sliced 5-bit nonlinear S-box | `x0..x4` (64b each) | `t0..t4` (64b each) | Yes |
+| **Linear Diffusion ($p_L$)** | 5 independent 64-bit rotate-XOR networks | `t0..t4` (64b each) | `next_x0..x4` (64b each) | Yes |
+| **Permutation Datapath** | Combines $p_C \rightarrow p_S \rightarrow p_L$ in 1 round | `state_q`, `round_idx` | `round_out[319:0]` | Yes |
+| **AEAD Control FSM** | Sequences Init, AD, PT/CT, Finalization, Tag | `start`, `mode`, `ad_len`, `data_len` | `in_ready`, `out_valid`, `done` | Week 2 (Day 8–10) |
+
+---
+
+## 18. Hardware Architecture Trade-Offs
+
+| Architecture | Area | Latency | Throughput | Control & Verification Complexity |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Fully Unrolled** (8 or 12 rounds combinational) | Very High (8–12x S-box + diffusion) | 1 cycle per `Ascon-p` | Very High (single-cycle) | Simple FSM, long critical path (hurts RV32I `f_max`) |
+| **2. Iterative (1 round/cycle)** *(Recommended)* | Low (1x `p_round`) | 12 cycles (`p[12]`), 8 cycles (`p[8]`) | Moderate | Clean round counter, short critical path, easy to verify |
+| **3. Partially Unrolled** (2 or 4 rounds/cycle) | Medium (2–4x `p_round`) | 3–6 cycles | High | Moderate FSM + deeper combinational path |
+
+*Trade-off Note:* For an embedded RV32I SoC (`SecureCore-RV32I`), the **iterative 1-round-per-cycle** architecture offers the best area/timing balance and avoids degrading the processor's clock frequency. Final selection will be confirmed on Day 7.
+
+---
+
+## 19. Nonce and Key Security Requirements (`PROPOSED`)
+- **Algorithm Requirement:** Never reuse a nonce $(N)$ with the same secret key $(K)$ under Ascon-AEAD128; reuse leaks XOR of plaintexts and enables state/key recovery.
+- **SoC Subsystem Responsibilities:**
+  - `ascon`: Pure cryptographic engine; refuses `START` if key/nonce invalid.
+  - `nonce_manager`: Monotonic 128-bit nonce allocation, never returns aborted nonces, locks on overflow, reset-safe rekeying policy.
+  - `key_manager`: Write-only key provisioning, zero readable MMIO key paths, hardware zeroization on fault.
+  - `security_monitor` & `fault_detector`: Detect illegal MMIO/FSM states and trigger key zeroization + safe core halt.
+
+---
+
+## 20. Future Verification Strategy (Week 2)
+
+| Test Category | Input Condition | Expected Result | Planned Day |
+| :--- | :--- | :--- | :---: |
+| **Permutation Unit** | Known 320-bit state + `p[12]` / `p[8]` | Exact match with NIST SP 800-232 `Ascon-p` | Day 7 |
+| **NIST KATs (Full Blocks)** | Official NIST SP 800-232 vectors | Exact $(C, T)$ match on Encrypt; $(P, \text{pass})$ on Decrypt | Day 11–12 |
+| **Empty AD / Empty PT** | `AD_LEN = 0` and/or `DATA_LEN = 0` | Correct domain separation & tag | Day 12 |
+| **Partial Final Blocks** | Lengths `1..15`, `17..31` bytes | Correct `0x01` padding & truncated output | Day 12 |
+| **Authentication Failure** | Modified $C$, modified $A$, or bad $T$ | `AUTH_FAIL = 1`, buffered plaintext zeroized | Day 12 |
+
+---
+
+## 21. Important Observations & Unverified Details
+- **Observations:** NIST SP 800-232 little-endian ordering aligns naturally with RV32I little-endian `LW`/`SW` memory layout, avoiding byte-swapping overhead in hardware.
+- **Unverified Details:** Exact official NIST SP 800-232 KAT hex vectors will be downloaded/generated in Python on Day 11 to cross-check the RTL bit-for-bit.
+
+---
+
+## 22. Day 7 Implementation Preparation
+1. Implement `rtl/ascon/ascon_round.sv` ($p_C \rightarrow p_S \rightarrow p_L$) and `rtl/ascon/ascon_perm.sv` (320-bit state register + iterative round controller).
+2. Build `tb/ascon/tb_ascon_perm.sv` to verify `Ascon-p[12]` and `Ascon-p[8]` in `iverilog`/`vvp`.
+
+---
+
+## 23. Day 6 Completion Summary
+Day 6 completed the full study of **NIST SP 800-232 Ascon-AEAD128**, documenting all standardized parameters, 320-bit state organization, AEAD phases, permutation equations, hardware trade-offs, and verification planning. **Zero RTL files were created or modified on Day 6.**

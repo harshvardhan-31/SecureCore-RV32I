@@ -2,7 +2,7 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 5 — Baseline Regression Verification & Sign-Off (Complete)**  
+> **Project Status:** **Current phase: Day 6 — Ascon-AEAD128 Fundamentals and NIST Specification Analysis (Complete)**  
 > This project is actively under development. The baseline RV32I SoC RTL is verified and signed off (`21/21` testbenches passed); **Ascon-AEAD128, key management, nonce management, and runtime security monitoring RTL are NOT yet implemented** (`PROPOSED` for Weeks 2–6).
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
@@ -59,6 +59,8 @@ SecureCore-RV32I/
 │   ├── day3_security_integration_points.md
 │   ├── day4_security_register_map.md
 │   ├── day5_baseline_regression_report.md
+│   ├── day5_verification_audit.md
+│   ├── day6_ascon_fundamentals.md
 │   ├── proposed_security_bus_integration.md
 │   ├── security_integration_observations.md
 │   ├── security_register_access_policy.md
@@ -111,11 +113,12 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
 - **Assertions & End-to-End SoC Tests:** Enforce hardware security invariants and run integrated bare-metal workloads.
 
 ## Current Development Status
-- **Phase:** Day 5 — Baseline Regression Verification & Sign-Off (Complete)
+- **Phase:** Day 6 — Ascon-AEAD128 Fundamentals and NIST Specification Analysis (Complete)
 - **Completed:**
   - Day 1: Repository initialization, directory structure, conceptual architecture, and 6-week roadmap.
   - Day 2: Baseline SoC RTL & testbench import, full 5-stage pipeline/hazard/forwarding analysis ([day2_pipeline_analysis.md](docs/day2_pipeline_analysis.md)), and security integration observations ([security_integration_observations.md](docs/security_integration_observations.md)).
   - Day 3: Instruction/data memory, `bus_interconnect` protocol/transactions, and peripheral MMIO analysis ([day3_memory_bus_analysis.md](docs/day3_memory_bus_analysis.md)), security integration points ([day3_security_integration_points.md](docs/day3_security_integration_points.md)), and proposed Slave 5 bus interface ([proposed_security_bus_integration.md](docs/proposed_security_bus_integration.md)).
-  - Day 4: Complete MMIO register map (with separated TX/RX nonce and tag in/out paths, reset-safe nonce strategy, and pre-auth plaintext gating) ([day4_security_register_map.md](docs/day4_security_register_map.md)), access policy ([security_register_access_policy.md](docs/security_register_access_policy.md)), and software interface ([security_peripheral_software_interface.md](docs/security_peripheral_software_interface.md)).
-  - Day 5: Full baseline regression verification and sign-off (`21/21` testbenches, `289/289` checks passed in `iverilog`/`vvp`); see [day5_baseline_regression_report.md](docs/day5_baseline_regression_report.md).
-- **Next (Day 6):** Ascon fundamentals and NIST SP 800-232 specification study (AEAD128 parameters, IV, padding, and domain separation).
+  - Day 4: Complete MMIO register map ([day4_security_register_map.md](docs/day4_security_register_map.md)), access policy ([security_register_access_policy.md](docs/security_register_access_policy.md)), and software interface ([security_peripheral_software_interface.md](docs/security_peripheral_software_interface.md)).
+  - Day 5: Full baseline regression verification (`21/21` testbenches, `289/289` checks passed) and independent audit ([day5_baseline_regression_report.md](docs/day5_baseline_regression_report.md), [day5_verification_audit.md](docs/day5_verification_audit.md)).
+  - Day 6: NIST SP 800-232 Ascon-AEAD128 specification study, 320-bit state, permutation math, hardware trade-offs, and verification plan ([day6_ascon_fundamentals.md](docs/day6_ascon_fundamentals.md)).
+- **Next (Day 7):** Implement the 320-bit Ascon state registers and `Ascon-p[12]`/`Ascon-p[8]` permutation RTL (`rtl/ascon/`) with an initial permutation testbench (`tb/ascon/`).

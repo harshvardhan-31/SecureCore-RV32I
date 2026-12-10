@@ -10,8 +10,8 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 - [x] **Day 3:** Analyze instruction/data memory, `bus_interconnect`, read/write transactions, arbitration, and peripheral MMIO (`uart_controller`, `spi_master`, `timer`, `interrupt_controller`); document security integration points and proposed Slave 5 bus interface (`docs/day3_memory_bus_analysis.md`).
 - [x] **Day 4:** **Security Peripheral Register Design** — *Learning:* Memory-mapped register architecture, peripheral access permissions, register offsets, hardware/software interface design, cryptographic accelerator control interface. *Implementation/Documentation:* Complete security register map, bit-field specification, access permissions, reset/error behavior, and software programming sequences (`docs/day4_security_register_map.md`, `docs/security_register_access_policy.md`, `docs/security_peripheral_software_interface.md`).
 - [x] **Day 5:** Full baseline verification and regression sign-off (`21/21` testbenches, `289/289` checks passed in `iverilog`/`vvp`; `docs/day5_baseline_regression_report.md`, `reports/baseline_verification.md`).
-- [ ] **Day 6:** Ascon fundamentals and NIST SP 800-232 specification study (AEAD128 parameters, IV, padding, and domain separation).
-- [ ] **Day 7:** Ascon 320-bit state, permutation structure ($p^{12}$/$p^8$), and Week 1 architecture review.
+- [x] **Day 6:** Ascon fundamentals and NIST SP 800-232 specification study (AEAD128 parameters, `IV = 0x00001000808c0001`, little-endian padding, `p[12]`/`p[8]` equations, and hardware trade-offs in `docs/day6_ascon_fundamentals.md`).
+- [ ] **Day 7:** Ascon 320-bit state, permutation structure ($p^{12}$/$p^8$), and initial permutation RTL + testbench.
 
 ---
 
