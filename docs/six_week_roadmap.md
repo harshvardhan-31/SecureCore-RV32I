@@ -11,12 +11,12 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 - [x] **Day 4:** **Security Peripheral Register Design** — *Learning:* Memory-mapped register architecture, peripheral access permissions, register offsets, hardware/software interface design, cryptographic accelerator control interface. *Implementation/Documentation:* Complete security register map, bit-field specification, access permissions, reset/error behavior, and software programming sequences (`docs/day4_security_register_map.md`, `docs/security_register_access_policy.md`, `docs/security_peripheral_software_interface.md`).
 - [x] **Day 5:** Full baseline verification and regression sign-off (`21/21` testbenches, `289/289` checks passed in `iverilog`/`vvp`; `docs/day5_baseline_regression_report.md`, `reports/baseline_verification.md`).
 - [x] **Day 6:** Ascon fundamentals and NIST SP 800-232 specification study (AEAD128 parameters, `IV = 0x00001000808c0001`, little-endian padding, `p[12]`/`p[8]` equations, and hardware trade-offs in `docs/day6_ascon_fundamentals.md`).
-- [ ] **Day 7:** Ascon 320-bit state, permutation structure ($p^{12}$/$p^8$), and initial permutation RTL + testbench.
+- [x] **Day 7:** Ascon 320-bit state (`ascon_state.sv`), single-round datapath (`ascon_round.sv`), iterative `p[12]`/`p[8]` controller (`ascon_permutation.sv`), and self-checking unit testbench (`29/29` pass in `iverilog`/`vvp`).
 
 ---
 
 ## Week 2: Ascon-AEAD128 Cryptographic Accelerator (NIST SP 800-232)
-- [ ] **Day 8:** Study NIST SP 800-232 Ascon-AEAD128 specification (IV, padding, permutation $p^a$/$p^b$, round constants) and design RTL architecture.
+- [ ] **Day 8:** Implement Ascon-AEAD128 initialization (`IV || K || N`, `Ascon-p[12]`, post-init key injection) and AEAD state machine foundation.
 - [ ] **Day 9:** Implement Ascon permutation round (`p_round`) with constant addition, substitution layer (S-box), and linear diffusion layer.
 - [ ] **Day 10:** Implement Ascon-AEAD128 control FSM (Initialization, Associated Data, Plaintext/Ciphertext, Finalization, Tag verification).
 - [ ] **Day 11:** Build standalone Ascon testbench (`tb/ascon/`) and generate NIST SP 800-232 Known Answer Test (KAT) vectors using Python.

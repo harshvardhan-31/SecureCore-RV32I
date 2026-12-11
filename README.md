@@ -2,8 +2,8 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 6 — Ascon-AEAD128 Fundamentals and NIST Specification Analysis (Complete)**  
-> This project is actively under development. The baseline RV32I SoC RTL is verified and signed off (`21/21` testbenches passed); **Ascon-AEAD128, key management, nonce management, and runtime security monitoring RTL are NOT yet implemented** (`PROPOSED` for Weeks 2–6).
+> **Project Status:** **Current phase: Day 7 — Ascon 320-bit State and Permutation RTL (Complete)**  
+> This project is actively under development. The baseline RV32I SoC RTL is verified (`21/21` testbenches) and the Ascon 320-bit state & permutation foundation is implemented and verified (`29/29` checks); **full Ascon-AEAD128 encryption/decryption, key management, nonce management, and runtime security monitoring RTL are NOT yet implemented**.
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
 - **Baseline Reference Project:** https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
@@ -61,6 +61,7 @@ SecureCore-RV32I/
 │   ├── day5_baseline_regression_report.md
 │   ├── day5_verification_audit.md
 │   ├── day6_ascon_fundamentals.md
+│   ├── day7_ascon_state_permutation.md
 │   ├── proposed_security_bus_integration.md
 │   ├── security_integration_observations.md
 │   ├── security_register_access_policy.md
@@ -121,4 +122,5 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
   - Day 4: Complete MMIO register map ([day4_security_register_map.md](docs/day4_security_register_map.md)), access policy ([security_register_access_policy.md](docs/security_register_access_policy.md)), and software interface ([security_peripheral_software_interface.md](docs/security_peripheral_software_interface.md)).
   - Day 5: Full baseline regression verification (`21/21` testbenches, `289/289` checks passed) and independent audit ([day5_baseline_regression_report.md](docs/day5_baseline_regression_report.md), [day5_verification_audit.md](docs/day5_verification_audit.md)).
   - Day 6: NIST SP 800-232 Ascon-AEAD128 specification study, 320-bit state, permutation math, hardware trade-offs, and verification plan ([day6_ascon_fundamentals.md](docs/day6_ascon_fundamentals.md)).
-- **Next (Day 7):** Implement the 320-bit Ascon state registers and `Ascon-p[12]`/`Ascon-p[8]` permutation RTL (`rtl/ascon/`) with an initial permutation testbench (`tb/ascon/`).
+  - Day 7: Implemented Ascon 320-bit state (`rtl/ascon/ascon_state.sv`), single-round datapath (`rtl/ascon/ascon_round.sv`), iterative `Ascon-p[12]`/`Ascon-p[8]` controller (`rtl/ascon/ascon_permutation.sv`), and self-checking unit testbench (`tb/ascon/tb_ascon_permutation.sv`, `29/29` pass); see [day7_ascon_state_permutation.md](docs/day7_ascon_state_permutation.md) and [day7_ascon_verification.md](reports/day7_ascon_verification.md).
+- **Next (Day 8):** Implement Ascon-AEAD128 initialization (`IV || K || N`, `Ascon-p[12]`, post-init key injection) and AEAD control FSM foundation.
