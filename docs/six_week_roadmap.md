@@ -16,8 +16,8 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 ---
 
 ## Week 2: Ascon-AEAD128 Cryptographic Accelerator (NIST SP 800-232)
-- [ ] **Day 8:** Implement Ascon-AEAD128 initialization (`IV || K || N`, `Ascon-p[12]`, post-init key injection) and AEAD state machine foundation.
-- [ ] **Day 9:** Implement Ascon permutation round (`p_round`) with constant addition, substitution layer (S-box), and linear diffusion layer.
+- [x] **Day 8:** Implement Ascon-AEAD128 initialization (`rtl/ascon/ascon_init.sv`: `IV || K0 || K1 || N0 || N1`, `Ascon-p[12]`, post-init key injection) and self-checking unit testbench (`16/16` pass in `iverilog`/`vvp`).
+- [ ] **Day 9:** Implement Ascon-AEAD128 associated-data (AD) absorption, `0x01` padding, `Ascon-p[8]`, and domain separation (`S4 ^= 0x8000_0000_0000_0000`).
 - [ ] **Day 10:** Implement Ascon-AEAD128 control FSM (Initialization, Associated Data, Plaintext/Ciphertext, Finalization, Tag verification).
 - [ ] **Day 11:** Build standalone Ascon testbench (`tb/ascon/`) and generate NIST SP 800-232 Known Answer Test (KAT) vectors using Python.
 - [ ] **Day 12:** Verify encryption, decryption, and tag authentication against NIST SP 800-232 test vectors; debug edge cases (empty AD, empty plaintext, partial blocks).
