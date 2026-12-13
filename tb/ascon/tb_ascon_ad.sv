@@ -154,6 +154,7 @@ module tb_ascon_ad;
         input string label,
         input logic [319:0] s_init,
         input int total_bytes,
+        input int exp_perm8_cnt,
         input bit stall_test,
         input bit mutate_test
     );
@@ -163,9 +164,11 @@ module tb_ascon_ad;
         int offset;
         int rem;
         int cyc;
+        int perm_cnt;
         begin
             for (int i = 0; i < 64; i++) msg[i*8 +: 8] = 8'(8'hA0 + i);
             exp_s = ref_ad_bytes(s_init, total_bytes, msg);
+            perm_cnt = 0;
 
             @(negedge clk);
             initial_state = s_init;
@@ -197,7 +200,10 @@ module tb_ascon_ad;
                     end
 
                     // Wait for ad_ready
-                    while (!ad_ready) @(posedge clk);
+                    while (!ad_ready) begin
+                        if (u_dut.perm_done) perm_cnt++;
+                        @(posedge clk); #1;
+                    end
                     @(negedge clk);
                     ad_data       = beat;
                     ad_valid      = 1'b1;
@@ -208,7 +214,10 @@ module tb_ascon_ad;
                     if (mutate_test) begin
                         // Keep ad_valid=1 while ad_ready=0 during p[8] with bogus data
                         ad_data = 128'hDEAD_BEEF_CAFE_BABE_1111_2222_3333_4444;
-                        repeat (2) @(posedge clk);
+                        repeat (2) begin
+                            if (u_dut.perm_done) perm_cnt++;
+                            @(posedge clk); #1;
+                        end
                     end
                     @(negedge clk);
                     ad_valid = 1'b0;
@@ -219,8 +228,16 @@ module tb_ascon_ad;
 
             cyc = 0;
             while (!done && cyc < 100) begin
+                if (u_dut.perm_done) perm_cnt++;
                 @(posedge clk); #1;
                 cyc++;
+            end
+            test_cnt++;
+            if (perm_cnt !== exp_perm8_cnt) begin
+                $display("[FAIL] %s (p[8] count): got=%0d exp=%0d", label, perm_cnt, exp_perm8_cnt);
+                err_cnt++;
+            end else begin
+                $display("[PASS] %s (p[8] count=%0d)", label, perm_cnt);
             end
             check_eq1({label, " (done_o)"}, done, 1'b1);
             check_eq320(label, result_state, exp_s);
@@ -252,30 +269,31 @@ module tb_ascon_ad;
         base_s1 = 320'h123456789abcdef0_0fedcba987654321_aabbccddeeff0011_2233445566778899_0011223344556677;
         base_s2 = 320'hdeadbeefcafebabe_0102030405060708_1122334455667788_99aabbccddeeff00_ffeeddccbbaa9988;
 
-        // Group B — Empty AD
-        run_ad_case("Group B Empty AD (0B)", base_s1, 0, 1'b0, 1'b0);
+        // Group B — Empty AD (0 p[8] calls)
+        run_ad_case("Group B Empty AD (0B)", base_s1, 0, 0, 1'b0, 1'b0);
 
-        // Group C — Partial AD blocks
-        run_ad_case("Group C Partial AD (1B)",  base_s1,  1, 1'b0, 1'b0);
-        run_ad_case("Group C Partial AD (2B)",  base_s1,  2, 1'b0, 1'b0);
-        run_ad_case("Group C Partial AD (7B)",  base_s1,  7, 1'b0, 1'b0);
-        run_ad_case("Group C Partial AD (15B)", base_s1, 15, 1'b0, 1'b0);
+        // Group C — Partial AD blocks (1 p[8] call each)
+        run_ad_case("Group C Partial AD (1B)",  base_s1,  1, 1, 1'b0, 1'b0);
+        run_ad_case("Group C Partial AD (2B)",  base_s1,  2, 1, 1'b0, 1'b0);
+        run_ad_case("Group C Partial AD (7B)",  base_s1,  7, 1, 1'b0, 1'b0);
+        run_ad_case("Group C Partial AD (15B)", base_s1, 15, 1, 1'b0, 1'b0);
 
-        // Group D & E — Complete / Exact-multiple blocks (16B, 32B, 48B)
-        run_ad_case("Group D/E Exact 1 block (16B)",  base_s1, 16, 1'b0, 1'b0);
-        run_ad_case("Group D/E Exact 2 blocks (32B)", base_s1, 32, 1'b0, 1'b0);
-        run_ad_case("Group D/E Exact 3 blocks (48B)", base_s1, 48, 1'b0, 1'b0);
+        // Group D & E — Complete / Exact-multiple blocks (16B->2, 32B->3, 48B->4 p[8] calls)
+        run_ad_case("Group D/E Exact 1 block (16B)",  base_s1, 16, 2, 1'b0, 1'b0);
+        run_ad_case("Group D/E Exact 2 blocks (32B)", base_s1, 32, 3, 1'b0, 1'b0);
+        run_ad_case("Group D/E Exact 3 blocks (48B)", base_s1, 48, 4, 1'b0, 1'b0);
 
-        // Group F — Mixed lengths
-        run_ad_case("Group F Mixed (17B = 16+1)",  base_s1, 17, 1'b0, 1'b0);
-        run_ad_case("Group F Mixed (23B = 16+7)",  base_s1, 23, 1'b0, 1'b0);
-        run_ad_case("Group F Mixed (47B = 32+15)", base_s1, 47, 1'b0, 1'b0);
+        // Group F — Mixed lengths (17B->2, 23B->2, 33B->3, 47B->3 p[8] calls)
+        run_ad_case("Group F Mixed (17B = 16+1)",  base_s1, 17, 2, 1'b0, 1'b0);
+        run_ad_case("Group F Mixed (23B = 16+7)",  base_s1, 23, 2, 1'b0, 1'b0);
+        run_ad_case("Group F Mixed (33B = 32+1)",  base_s1, 33, 3, 1'b0, 1'b0);
+        run_ad_case("Group F Mixed (47B = 32+15)", base_s1, 47, 3, 1'b0, 1'b0);
 
         // Group G & H — Handshake stalls & input mutation stability
-        run_ad_case("Group G/H Stalls + Mutation (23B)", base_s1, 23, 1'b1, 1'b1);
+        run_ad_case("Group G/H Stalls + Mutation (23B)", base_s1, 23, 2, 1'b1, 1'b1);
 
         // Group I — Back-to-back with different initial state
-        run_ad_case("Group I Back-to-back (15B)", base_s2, 15, 1'b0, 1'b0);
+        run_ad_case("Group I Back-to-back (15B)", base_s2, 15, 1, 1'b0, 1'b0);
 
         $display("-----------------------------------------------------------------");
         $display("Test Summary: %0d Tests, %0d Failures", test_cnt, err_cnt);

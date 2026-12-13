@@ -19,13 +19,13 @@ vvp simulation/tb_ascon_ad.vvp
 | Test Group | Case | Checks | Result |
 | :--- | :--- | :---: | :--- |
 | Group A | Reset (`busy=0, done=0, ad_ready=0, state=0`) | 4 | **PASS** |
-| Group B | Empty AD (`0B`, no `p[8]`, domain sep only) | 3 | **PASS** |
-| Group C | Partial blocks (`1B`, `2B`, `7B`, `15B`) | 12 | **PASS** |
-| Group D/E | Exact-multiple blocks (`16B`, `32B`, `48B` + extra `0x01` pad block) | 9 | **PASS** |
-| Group F | Mixed lengths (`17B`, `23B`, `47B`) | 9 | **PASS** |
-| Group G/H | Handshake stalls (`ad_valid=0`, `ad_valid=1` while `ad_ready=0`) & input mutation (`23B`) | 3 | **PASS** |
-| Group I | Back-to-back operation with distinct `initial_state` (`15B`) | 3 | **PASS** |
-| **Total** | **All Groups A–J** | **43** | **43 / 43 PASS (0 Failures)** |
+| Group B | Empty AD (`0B`, `p[8]` count = 0, domain sep only) | 4 | **PASS** |
+| Group C | Partial blocks (`1B`, `2B`, `7B`, `15B`; `p[8]` count = 1 each) | 16 | **PASS** |
+| Group D/E | Exact-multiple blocks (`16B`→2, `32B`→3, `48B`→4 `p[8]` calls) | 12 | **PASS** |
+| Group F | Mixed lengths (`17B`→2, `23B`→2, `33B`→3, `47B`→3 `p[8]` calls) | 16 | **PASS** |
+| Group G/H | Handshake stalls (`ad_valid=0`, `ad_valid=1` while `ad_ready=0`) & input mutation (`23B`→2) | 4 | **PASS** |
+| Group I | Back-to-back operation with distinct `initial_state` (`15B`→1) | 4 | **PASS** |
+| **Total** | **All Groups A–J (including `p[8]` invocation counts & `33B` edge case)** | **60** | **60 / 60 PASS (0 Failures)** |
 
 ---
 
