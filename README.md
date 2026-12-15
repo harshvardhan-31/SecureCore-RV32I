@@ -2,8 +2,8 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 10 — Ascon-AEAD128 Plaintext Encryption Datapath (Complete)**  
-> This project is actively under development. The baseline RV32I SoC RTL is verified (`21/21` testbenches) and the Ascon permutation (`29/29`), initialization (`16/16`), associated-data (`60/60`), and plaintext encryption (`69/69`) modules are implemented and verified; **decryption, finalization/tag verification, key management, nonce management, and runtime security monitoring RTL are NOT yet implemented**.
+> **Project Status:** **Current phase: Day 11 — Ascon-AEAD128 Ciphertext Decryption Datapath (Complete)**  
+> This project is actively under development. The baseline RV32I SoC RTL is verified (`21/21` testbenches) and the Ascon permutation (`29/29`), initialization (`16/16`), associated-data (`60/60`), plaintext encryption (`69/69`), and ciphertext decryption (`73/73`) modules are implemented and verified; **finalization/tag verification, key management, nonce management, and runtime security monitoring RTL are NOT yet implemented**.
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
 - **Baseline Reference Project:** https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
@@ -65,6 +65,7 @@ SecureCore-RV32I/
 │   ├── day8_ascon_initialization.md
 │   ├── day9_ascon_associated_data.md
 │   ├── day10_ascon_plaintext_encryption.md
+│   ├── day11_ascon_ciphertext_decryption.md
 │   ├── proposed_security_bus_integration.md
 │   ├── security_integration_observations.md
 │   ├── security_register_access_policy.md
@@ -129,4 +130,5 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
   - Day 8: Implemented Ascon-AEAD128 initialization (`rtl/ascon/ascon_init.sv`) reusing `ascon_permutation` (`Ascon-p[12]` + post-init key injection) and self-checking unit testbench (`tb/ascon/tb_ascon_init.sv`, `16/16` pass); see [day8_ascon_initialization.md](docs/day8_ascon_initialization.md) and [day8_ascon_verification.md](reports/day8_ascon_verification.md).
   - Day 9: Implemented Ascon-AEAD128 associated-data absorption (`rtl/ascon/ascon_ad.sv`) with `Ascon-p[8]`, `0x01` padding, exact-multiple handling, domain separation, and self-checking unit testbench (`tb/ascon/tb_ascon_ad.sv`, `60/60` pass); see [day9_ascon_associated_data.md](docs/day9_ascon_associated_data.md) and [day9_ascon_verification.md](reports/day9_ascon_verification.md).
   - Day 10: Implemented Ascon-AEAD128 plaintext encryption datapath (`rtl/ascon/ascon_encrypt.sv`) with `Ascon-p[8]`, `0x01` padding, exact-multiple/empty PT handling, backpressure, and self-checking unit testbench (`tb/ascon/tb_ascon_encrypt.sv`, `69/69` pass); see [day10_ascon_plaintext_encryption.md](docs/day10_ascon_plaintext_encryption.md) and [day10_ascon_encryption_verification.md](reports/day10_ascon_encryption_verification.md).
-- **Next (Day 11):** Implement Ascon-AEAD128 ciphertext absorption and decryption datapath (`Ascon-p[8]`).
+  - Day 11: Implemented Ascon-AEAD128 ciphertext decryption datapath (`rtl/ascon/ascon_decrypt.sv`) with `Ascon-p[8]`, quarantine FIFO, `auth_pt_valid_o=0` pre-auth protection, and self-checking unit testbench (`tb/ascon/tb_ascon_decrypt.sv`, `73/73` pass); see [day11_ascon_ciphertext_decryption.md](docs/day11_ascon_ciphertext_decryption.md) and [day11_ascon_decryption_verification.md](reports/day11_ascon_decryption_verification.md).
+- **Next (Day 12):** Implement Ascon-AEAD128 finalization and authentication tag generation (`Ascon-p[12]`).

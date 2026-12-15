@@ -19,8 +19,8 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 - [x] **Day 8:** Implement Ascon-AEAD128 initialization (`rtl/ascon/ascon_init.sv`: `IV || K0 || K1 || N0 || N1`, `Ascon-p[12]`, post-init key injection) and self-checking unit testbench (`16/16` pass in `iverilog`/`vvp`).
 - [x] **Day 9:** Implement Ascon-AEAD128 associated-data (AD) absorption (`rtl/ascon/ascon_ad.sv`: `Ascon-p[8]`, `0x01` padding, exact-multiple handling, domain separation) and self-checking unit testbench (`43/43` pass in `iverilog`/`vvp`).
 - [x] **Day 10:** Implement Ascon-AEAD128 plaintext encryption datapath (`rtl/ascon/ascon_encrypt.sv`: `Ascon-p[8]`, `0x01` padding, exact-multiple/empty PT handling, backpressure) and self-checking testbench (`69/69` pass in `iverilog`/`vvp`).
-- [ ] **Day 11:** Implement Ascon-AEAD128 ciphertext absorption and decryption datapath (`Ascon-p[8]`).
-- [ ] **Day 12:** Verify encryption, decryption, and tag authentication against NIST SP 800-232 test vectors; debug edge cases (empty AD, empty plaintext, partial blocks).
+- [x] **Day 11:** Implement Ascon-AEAD128 ciphertext absorption and decryption datapath (`rtl/ascon/ascon_decrypt.sv`: `Ascon-p[8]`, quarantine FIFO, `auth_pt_valid_o=0`, `0x01` padding) and self-checking testbench (`73/73` pass in `iverilog`/`vvp`).
+- [ ] **Day 12:** Implement Ascon-AEAD128 finalization and authentication tag generation (`Ascon-p[12]`).
 - [ ] **Day 13:** Design and implement the Ascon MMIO wrapper and CSR/register interface for bus attachment.
 - [ ] **Day 14:** Week 2 verification milestone: run full Ascon unit regression and document throughput, latency, and cycle counts.
 
