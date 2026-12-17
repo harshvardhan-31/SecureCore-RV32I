@@ -21,8 +21,8 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 - [x] **Day 10:** Implement Ascon-AEAD128 plaintext encryption datapath (`rtl/ascon/ascon_encrypt.sv`: `Ascon-p[8]`, `0x01` padding, exact-multiple/empty PT handling, backpressure) and self-checking testbench (`69/69` pass in `iverilog`/`vvp`).
 - [x] **Day 11:** Implement Ascon-AEAD128 ciphertext absorption and decryption datapath (`rtl/ascon/ascon_decrypt.sv`: `Ascon-p[8]`, quarantine FIFO, `auth_pt_valid_o=0`, `0x01` padding) and self-checking testbench (`73/73` pass in `iverilog`/`vvp`).
 - [x] **Day 12:** Implement Ascon-AEAD128 finalization and authentication tag generation (`rtl/ascon/ascon_finalize.sv`: `Ascon-p[12]`, `S2^=K0, S3^=K1`, `T=(S3^K0)||(S4^K1)`) and self-checking testbench (`55/55` pass in `iverilog`/`vvp`).
-- [ ] **Day 13:** Implement constant-time authentication tag comparison, authentication-success/failure handling, and secure release/discard of quarantined plaintext.
-- [ ] **Day 14:** Week 2 verification milestone: run full Ascon unit regression and document throughput, latency, and cycle counts.
+- [x] **Day 13:** Implement constant-time authentication tag comparison (`ascon_tag_verify.sv`), plaintext quarantine guard (`ascon_plaintext_guard.sv`), and auth controller (`ascon_auth_controller.sv`) with self-checking & E2E tests (`78/78` pass in `iverilog`/`vvp`).
+- [ ] **Day 14:** Complete Ascon-AEAD128 Known-Answer Testing (KAT) and cryptographic functional verification across full AEAD chain.
 
 ---
 

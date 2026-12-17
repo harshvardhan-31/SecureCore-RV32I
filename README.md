@@ -2,8 +2,8 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 12 — Ascon-AEAD128 Finalization and Tag Generation (Complete)**  
-> This project is actively under development. The baseline RV32I SoC RTL is verified (`21/21` testbenches) and the Ascon permutation (`29/29`), initialization (`16/16`), associated-data (`60/60`), plaintext encryption (`69/69`), ciphertext decryption (`73/73`), and finalization/tag generation (`55/55`) modules are implemented and verified; **tag verification/release, key management, nonce management, and runtime security monitoring RTL are NOT yet implemented**.
+> **Project Status:** **Current phase: Day 13 — Ascon-AEAD128 Tag Comparison & Authentication Verification (Complete)**  
+> This project is actively under development. The baseline RV32I SoC RTL is verified (`21/21` testbenches) and the complete Ascon-AEAD128 datapath (permutation `29/29`, init `16/16`, AD `60/60`, encrypt `69/69`, decrypt `73/73`, finalize `55/55`, tag verify `47/47`, quarantine/E2E `31/31`) is implemented and verified; **full KAT regression (Day 14), key management, nonce management, and runtime security monitoring RTL are NOT yet implemented**.
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
 - **Baseline Reference Project:** https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
@@ -67,6 +67,7 @@ SecureCore-RV32I/
 │   ├── day10_ascon_plaintext_encryption.md
 │   ├── day11_ascon_ciphertext_decryption.md
 │   ├── day12_ascon_finalization.md
+│   ├── day13_ascon_authentication_verification.md
 │   ├── proposed_security_bus_integration.md
 │   ├── security_integration_observations.md
 │   ├── security_register_access_policy.md
@@ -133,4 +134,5 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
   - Day 10: Implemented Ascon-AEAD128 plaintext encryption datapath (`rtl/ascon/ascon_encrypt.sv`) with `Ascon-p[8]`, `0x01` padding, exact-multiple/empty PT handling, backpressure, and self-checking unit testbench (`tb/ascon/tb_ascon_encrypt.sv`, `69/69` pass); see [day10_ascon_plaintext_encryption.md](docs/day10_ascon_plaintext_encryption.md) and [day10_ascon_encryption_verification.md](reports/day10_ascon_encryption_verification.md).
   - Day 11: Implemented Ascon-AEAD128 ciphertext decryption datapath (`rtl/ascon/ascon_decrypt.sv`) with `Ascon-p[8]`, quarantine FIFO, `auth_pt_valid_o=0` pre-auth protection, and self-checking unit testbench (`tb/ascon/tb_ascon_decrypt.sv`, `73/73` pass); see [day11_ascon_ciphertext_decryption.md](docs/day11_ascon_ciphertext_decryption.md) and [day11_ascon_decryption_verification.md](reports/day11_ascon_decryption_verification.md).
   - Day 12: Implemented Ascon-AEAD128 finalization & tag generation (`rtl/ascon/ascon_finalize.sv`: `Ascon-p[12]`, key injection, 128-bit tag output) and self-checking unit testbench (`tb/ascon/tb_ascon_finalize.sv`, `55/55` pass); see [day12_ascon_finalization.md](docs/day12_ascon_finalization.md) and [day12_ascon_finalization_verification.md](reports/day12_ascon_finalization_verification.md).
-- **Next (Day 13):** Implement constant-time authentication tag comparison and secure release/discard of quarantined plaintext.
+  - Day 13: Implemented constant-time 128-bit tag comparison (`ascon_tag_verify.sv`), plaintext quarantine guard (`ascon_plaintext_guard.sv`), and auth controller (`ascon_auth_controller.sv`) with unit + E2E positive/negative verification (`78/78` pass); see [day13_ascon_authentication_verification.md](docs/day13_ascon_authentication_verification.md) and [day13_ascon_authentication_verification.md](reports/day13_ascon_authentication_verification.md).
+- **Next (Day 14):** Complete Ascon-AEAD128 Known-Answer Testing (KAT) and cryptographic functional verification.
