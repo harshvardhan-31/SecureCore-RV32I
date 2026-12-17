@@ -65,18 +65,19 @@ module ascon_auth_controller #(
     logic         rcv_seen_q;
     logic         done_q;
 
-    logic cmp_start, cmp_busy, cmp_done;
+    logic cmp_start, cmp_clear, cmp_busy, cmp_done;
     logic cmp_valid, cmp_success, cmp_failure;
 
     logic guard_start, guard_busy, guard_done;
 
     assign cmp_start   = (fsm_q == ST_WAIT_TAGS) && exp_seen_q && rcv_seen_q && !cmp_busy && !clear_i;
+    assign cmp_clear   = clear_i || ((fsm_q == ST_IDLE) && start_i);
     assign guard_start = (fsm_q == ST_IDLE) && start_i && !clear_i;
 
     ascon_tag_verify u_tag_verify (
         .clk_i          (clk_i),
         .rst_ni         (rst_ni),
-        .clear_i        (clear_i),
+        .clear_i        (cmp_clear),
         .start_i        (cmp_start),
         .expected_tag_i (exp_tag_q),
         .received_tag_i (rcv_tag_q),
