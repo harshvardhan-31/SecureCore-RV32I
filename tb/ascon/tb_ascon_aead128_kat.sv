@@ -569,20 +569,251 @@ module tb_ascon_aead128_kat;
         if (pt_len > 0) check_bytes({label, " Dec PT"}, got_pt, pt_b, pt_len);
     endtask
 
+    // ------------------------------------------------------------------------
+    // Independent Reference-Model KAT Runner (for >32B & multi-key/nonce)
+    // ------------------------------------------------------------------------
+    task automatic run_ref_kat(
+        input string         label,
+        input logic [127:0]  k,
+        input logic [127:0]  n,
+        input int            ad_len,
+        input logic [1023:0] ad_b,
+        input int            pt_len,
+        input logic [1023:0] pt_b,
+        input bit            bp_mode
+    );
+        logic [1023:0] exp_ct, got_ct, got_pt;
+        logic [127:0]  exp_tag, got_tag;
+        int            got_ct_len, got_pt_len;
+        logic          a_ok, a_fail, leak;
+
+        ref_ascon_aead128(k, n, ad_len, ad_b, pt_len, pt_b, exp_ct, exp_tag);
+
+        run_init(k, n);
+        run_ad(ad_len, ad_b);
+        run_encrypt(pt_len, pt_b, got_ct, got_ct_len, bp_mode);
+        run_finalize(enc_state, got_tag);
+
+        check_eq1({label, " Enc len"}, (got_ct_len == pt_len), 1'b1);
+        if (pt_len > 0) check_bytes({label, " Enc CT"}, got_ct, exp_ct, pt_len);
+        check_eq128({label, " Enc Tag"}, got_tag, exp_tag);
+
+        run_init(k, n);
+        run_ad(ad_len, ad_b);
+        run_decrypt_auth(pt_len, exp_ct, exp_tag, got_pt, got_pt_len, a_ok, a_fail, leak, bp_mode);
+
+        check_eq1({label, " Dec no pre-auth leak"}, leak, 1'b0);
+        check_eq1({label, " Dec auth_success"}, a_ok, 1'b1);
+        check_eq1({label, " Dec auth_failure"}, a_fail, 1'b0);
+        check_eq1({label, " Dec PT len"}, (got_pt_len == pt_len), 1'b1);
+        if (pt_len > 0) check_bytes({label, " Dec PT"}, got_pt, pt_b, pt_len);
+    endtask
+
+    // ------------------------------------------------------------------------
+    // Negative Authentication & Tampering Runner
+    // ------------------------------------------------------------------------
+    task automatic run_tamper_case(
+        input string         label,
+        input logic [127:0]  k_dec,
+        input logic [127:0]  n_dec,
+        input int            ad_len,
+        input logic [1023:0] ad_b_dec,
+        input int            ct_len,
+        input logic [1023:0] ct_b_dec,
+        input logic [127:0]  rcv_tag_dec
+    );
+        logic [1023:0] got_pt;
+        int            got_pt_len;
+        logic          a_ok, a_fail, leak;
+
+        run_init(k_dec, n_dec);
+        run_ad(ad_len, ad_b_dec);
+        run_decrypt_auth(ct_len, ct_b_dec, rcv_tag_dec, got_pt, got_pt_len, a_ok, a_fail, leak, 1'b0);
+
+        check_eq1({label, " no pre-auth leak"}, leak, 1'b0);
+        check_eq1({label, " auth_success==0"}, a_ok, 1'b0);
+        check_eq1({label, " auth_failure==1"}, a_fail, 1'b1);
+        check_eq1({label, " PT released len==0"}, (got_pt_len == 0), 1'b1);
+        check_eq1({label, " discarded_o==1"}, ac_disc, 1'b1);
+        check_eq1({label, " sec_auth_fail_event_o==1"}, ac_sec_evt, 1'b1);
+    endtask
+
     initial begin
+        int            idx, i;
+        int            base_cnt, base_ad_len, base_pt_len;
+        string         base_lbl;
+        logic [127:0]  k_alt, n_alt, base_k, base_n, base_tag;
+        logic [1023:0] ad_buf, pt_buf, base_ad, base_pt, base_ct;
+        logic [1023:0] mod_ad, mod_ct;
+
         $display("=================================================================");
-        $display("Ascon-AEAD128 KAT Verification Environment (NIST SP 800-232)");
+        $display("Ascon-AEAD128 Full KAT & E2E Verification (NIST SP 800-232)");
         $display("=================================================================");
         reset_dut();
 
-        // Sanity smoke check on Count=1 and Count=1089
-        run_kat_vector(0);
+        // --------------------------------------------------------------------
+        // 1. Official NIST SP 800-232 ascon-c KATs (15 vectors, 0B..32B)
+        // --------------------------------------------------------------------
+        for (idx = 0; idx < 15; idx = idx + 1) begin
+            run_kat_vector(idx);
+        end
+
+        // --------------------------------------------------------------------
+        // 2. Independent NIST SP 800-232 Reference KATs (>32B, >64B, Multi-Key)
+        // --------------------------------------------------------------------
+        ad_buf = 1024'h0;
+        pt_buf = 1024'h0;
+        for (i = 0; i < 80; i = i + 1) begin
+            ad_buf[i*8 +: 8] = 8'hA0 ^ i[7:0];
+            pt_buf[i*8 +: 8] = 8'h5A + i[7:0];
+        end
+        k_alt = 128'hCAFEBABE_DEADBEEF_01234567_89ABCDEF;
+        n_alt = 128'h11223344_55667788_99AABBCC_DDEEFF00;
+
+        run_ref_kat("REF-KAT #1 (AD=17B, PT=33B)", k_alt, n_alt, 17, ad_buf, 33, pt_buf, 1'b0);
+        run_ref_kat("REF-KAT #2 (AD=33B, PT=80B >64B)", k_alt ^ 128'h1, n_alt ^ 128'h2, 33, ad_buf, 80, pt_buf, 1'b0);
+        run_ref_kat("REF-KAT #3 (AD=0B, PT=65B >64B, BP)", k_alt ^ 128'h3, n_alt ^ 128'h4, 0, ad_buf, 65, pt_buf, 1'b1);
+        run_ref_kat("REF-KAT #4 (AD=48B, PT=0B)", k_alt ^ 128'h5, n_alt ^ 128'h6, 48, ad_buf, 0, pt_buf, 1'b0);
+
+        // --------------------------------------------------------------------
+        // 3. Authentication & Tampering Tests (12 cases + clean recovery)
+        // --------------------------------------------------------------------
+        load_official_kat(10, base_cnt, base_lbl, base_k, base_n, base_ad_len, base_ad, base_pt_len, base_pt, base_ct, base_tag);
+
+        // 3.1 Correct tag (positive control)
+        run_kat_vector(10);
+
+        // 3.2-3.8 Tag bit-flip & tampering cases
+        run_tamper_case("Tamper: Completely wrong tag", base_k, base_n, base_ad_len, base_ad, base_pt_len, base_ct, ~base_tag);
+        run_tamper_case("Tamper: First tag bit (bit 0)", base_k, base_n, base_ad_len, base_ad, base_pt_len, base_ct, base_tag ^ 128'h1);
+        run_tamper_case("Tamper: Last tag bit (bit 127)", base_k, base_n, base_ad_len, base_ad, base_pt_len, base_ct, base_tag ^ (128'h1 << 127));
+        run_tamper_case("Tamper: Mid tag bit (bit 64)", base_k, base_n, base_ad_len, base_ad, base_pt_len, base_ct, base_tag ^ (128'h1 << 64));
+        run_tamper_case("Tamper: Multi-bit tag", base_k, base_n, base_ad_len, base_ad, base_pt_len, base_ct, base_tag ^ 128'h0001_0000_0000_0010_0000_0008_0000_0001);
+        run_tamper_case("Tamper: Half tag bits", base_k, base_n, base_ad_len, base_ad, base_pt_len, base_ct, base_tag ^ 128'hFFFF_FFFF_FFFF_FFFF_0000_0000_0000_0000);
+        run_tamper_case("Tamper: Entire tag inverted", base_k, base_n, base_ad_len, base_ad, base_pt_len, base_ct, base_tag ^ 128'hFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF);
+
+        // 3.9 Ciphertext modified
+        mod_ct = base_ct;
+        mod_ct[0] = ~mod_ct[0];
+        run_tamper_case("Tamper: Ciphertext bit 0", base_k, base_n, base_ad_len, base_ad, base_pt_len, mod_ct, base_tag);
+
+        // 3.10 Associated data modified
+        mod_ad = base_ad;
+        mod_ad[0] = ~mod_ad[0];
+        run_tamper_case("Tamper: AD bit 0", base_k, base_n, base_ad_len, mod_ad, base_pt_len, base_ct, base_tag);
+
+        // 3.11 Wrong key
+        run_tamper_case("Tamper: Wrong key", base_k ^ 128'h1, base_n, base_ad_len, base_ad, base_pt_len, base_ct, base_tag);
+
+        // 3.12 Wrong nonce
+        run_tamper_case("Tamper: Wrong nonce", base_k, base_n ^ 128'h1, base_ad_len, base_ad, base_pt_len, base_ct, base_tag);
+
+        // 3.13 Back-to-back valid transaction after failed auth (no stale failure/PT)
         run_kat_vector(14);
+
+        // --------------------------------------------------------------------
+        // 4. Boundary, Handshake, Overflow & Mid-Operation Reset Tests
+        // --------------------------------------------------------------------
+        // 4.1 Start-while-busy ignored on u_init
+        run_init(base_k, base_n);
+        @(negedge clk); init_start = 1'b1;
+        @(negedge clk); init_start = 1'b0;
+        repeat (3) @(posedge clk);
+        @(negedge clk); init_start = 1'b1; // spurious start while busy
+        @(negedge clk); init_start = 1'b0;
+        while (!init_done) @(posedge clk);
+        check_eq1("Handshake: start-while-busy init completes", init_done, 1'b1);
+
+        // 4.2 Quarantine buffer-full overflow (>128B / >8 beats)
+        reset_dut();
+        run_init(base_k, base_n);
+        run_ad(0, 1024'h0);
+        @(negedge clk);
+        ac_start  = 1'b1;
+        dec_start = 1'b1;
+        dec_empty = 1'b0;
+        @(negedge clk);
+        ac_start  = 1'b0;
+        dec_start = 1'b0;
+        for (i = 0; i < 9; i = i + 1) begin
+            while (!dec_ct_ready) @(posedge clk);
+            @(negedge clk);
+            dec_ct_data  = 128'h1111_2222_3333_4444_5555_6666_7777_8888 + i;
+            dec_ct_bytes = 5'd16;
+            dec_ct_last  = (i == 8);
+            dec_ct_valid = 1'b1;
+            @(posedge clk);
+            @(negedge clk);
+            dec_ct_valid = 1'b0;
+            dec_ct_last  = 1'b0;
+        end
+        repeat (4) @(posedge clk);
+        check_eq1("Boundary: quarantine overflow_o==1 on 9th beat (144B > 128B)", ac_ovf, 1'b1);
+
+        // 4.3 Mid-operation reset tests across pipeline stages
+        // Reset during Init
+        reset_dut();
+        @(negedge clk); key = base_k; nonce = base_n; init_start = 1'b1;
+        @(negedge clk); init_start = 1'b0;
+        repeat (3) @(posedge clk);
+        rst_n = 1'b0; @(posedge clk); #1;
+        check_eq1("Reset mid-Init: busy==0", init_busy, 1'b0);
+        check_eq1("Reset mid-Init: done==0", init_done, 1'b0);
+
+        // Reset during AD
+        reset_dut();
+        run_init(base_k, base_n);
+        @(negedge clk); ad_start = 1'b1; ad_empty = 1'b0;
+        @(negedge clk); ad_start = 1'b0; ad_data = 128'hAA; ad_bytes = 5'd16; ad_last = 1'b1; ad_valid = 1'b1;
+        @(posedge clk); @(negedge clk); ad_valid = 1'b0;
+        repeat (2) @(posedge clk);
+        rst_n = 1'b0; @(posedge clk); #1;
+        check_eq1("Reset mid-AD: busy==0", ad_busy, 1'b0);
+        check_eq1("Reset mid-AD: done==0", ad_done, 1'b0);
+
+        // Reset during Encrypt
+        reset_dut();
+        run_init(base_k, base_n);
+        run_ad(0, 1024'h0);
+        @(negedge clk); enc_start = 1'b1; enc_empty = 1'b0;
+        @(negedge clk); enc_start = 1'b0; enc_pt_data = 128'hBB; enc_pt_bytes = 5'd16; enc_last = 1'b0; enc_valid = 1'b1;
+        @(posedge clk); @(negedge clk); enc_valid = 1'b0;
+        repeat (2) @(posedge clk);
+        rst_n = 1'b0; @(posedge clk); #1;
+        check_eq1("Reset mid-Encrypt: busy==0", enc_busy, 1'b0);
+        check_eq1("Reset mid-Encrypt: done==0", enc_done, 1'b0);
+
+        // Reset during Decrypt + Quarantine
+        reset_dut();
+        run_init(base_k, base_n);
+        run_ad(0, 1024'h0);
+        @(negedge clk); ac_start = 1'b1; dec_start = 1'b1; dec_empty = 1'b0;
+        @(negedge clk); ac_start = 1'b0; dec_start = 1'b0;
+        dec_ct_data = 128'hCC; dec_ct_bytes = 5'd16; dec_ct_last = 1'b1; dec_ct_valid = 1'b1;
+        @(posedge clk); @(negedge clk); dec_ct_valid = 1'b0;
+        repeat (2) @(posedge clk);
+        rst_n = 1'b0; @(posedge clk); #1;
+        check_eq1("Reset mid-Decrypt: dec_busy==0", dec_busy, 1'b0);
+        check_eq1("Reset mid-Decrypt: ac_busy==0", ac_busy, 1'b0);
+        check_eq1("Reset mid-Decrypt: ac_pt_valid==0", ac_pt_valid, 1'b0);
+
+        // Reset during Finalize
+        reset_dut();
+        @(negedge clk); fin_state_in = 320'h1234; fin_start = 1'b1;
+        @(negedge clk); fin_start = 1'b0;
+        repeat (3) @(posedge clk);
+        rst_n = 1'b0; @(posedge clk); #1;
+        check_eq1("Reset mid-Finalize: busy==0", fin_busy, 1'b0);
+        check_eq1("Reset mid-Finalize: tag_out==0", (fin_tag_out == 128'h0), 1'b1);
+
+        // Final clean post-reset KAT transaction
+        reset_dut();
+        run_kat_vector(6);
 
         $display("-----------------------------------------------------------------");
         $display("Test Summary: %0d Tests, %0d Failures", test_cnt, err_cnt);
         $display("-----------------------------------------------------------------");
-        if (err_cnt != 0) $fatal(1, "KAT environment smoke check failed");
+        if (err_cnt != 0) $fatal(1, "Ascon-AEAD128 KAT suite failed");
         $finish;
     end
 
