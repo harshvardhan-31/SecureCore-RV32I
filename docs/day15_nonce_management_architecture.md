@@ -211,3 +211,43 @@ The per-key counter `ctr[k]` is **incremented and committed in `ST_RESERVE` BEFO
 | **NR-05** | Reset cannot silently reuse a prior `(K, N)` range | Fail-closed `persist_valid_i` / mandatory rekey gate |
 | **NR-06** | Competing requesters cannot receive duplicate nonces | Single-grant atomic arbiter + `ST_IDLE` lock |
 | **NR-07** | Decryption `RX_NONCE` writes cannot alter encryption counters | Separate WO MMIO path (`0x0B0–0x0BC`) |
+
+---
+
+## 16. Verification Matrix (Future Plan — Days 16, 17, 20, 21)
+
+> **Note:** All items below are **planned future verification tests** and have **not** been executed yet.
+
+| Scenario | Target Invariant | Planned Day | Expected Behavior |
+|---|---|---|---|
+| Normal allocation & back-to-back requests | NR-01 | Day 16 | Strictly increasing nonces; `done_o` 1-cycle pulse |
+| `nonce_ack_i` backpressure stall | NR-01, NR-02 | Day 16 | `nonce_valid_o` & `nonce_o` held stable until `nonce_ack_i` |
+| Concurrent multi-requester requests | NR-06 | Day 16 | Atomic round-robin grant; zero duplicate nonces |
+| Unauthorized requester (`req_auth_mask_i=0`) | NR-04 | Day 16 | `ST_REJECT`, `sec_err_o=1`, counter unchanged |
+| Counter near `CTR_MAX` & exhaustion | NR-03 | Day 17 | Sticky `overflow_o[k]=1`, `sec_err_o=1`, zero wraparound |
+| Duplicate detection & abort after `ST_RESERVE` | NR-02 | Day 17 | Reserved nonce never reissued after mid-op abort |
+| Reset during/after allocation (`persist_valid_i=0`) | NR-05 | Day 17 / 20 | Fail-closed lockout until `rekey_pulse_i` or recovery |
+| Multi-key context switching & rekeying | NR-01, NR-07 | Day 20 / 21 | Independent counters; `rekey_pulse_i` resets only target slot |
+
+---
+
+## 17. Day 16 Implementation Requirements
+Day 16 (`rtl/nonce_manager/nonce_manager.sv` + `tb/security/tb_nonce_manager.sv`) will implement:
+1. Parameterized `NUM_KEYS=8`, `NUM_REQS=3`, `CTR_WIDTH` (default `64`, small parameter e.g. `8` for fast overflow testing in Day 17).
+2. Round-robin multi-requester arbiter + `req_auth_mask_i` check.
+3. Allocation FSM (`ST_IDLE`, `ST_CHECK`, `ST_RESERVE`, `ST_ISSUE`, `ST_COMPLETE`, `ST_REJECT`, `ST_ERROR`).
+4. Per-key monotonic counter bank + `CTR_MAX` sticky overflow check.
+5. `nonce_valid_o` / `nonce_ack_i` handshake compatible with `ascon_init`.
+6. Deferred to **Day 17**: advanced duplicate-detection assertions, exhaustion stress tests, persistent-state failure injection, and fault-handling hooks.
+
+---
+
+## 18. Known Limitations & Unresolved Design Decisions
+- **Non-Volatile Storage:** Baseline FPGA/simulation targets lack on-chip NVM; `persist_valid_i` assumes mandatory post-reset rekeying (`key_manager`, Day 18) unless an external NVM controller is added later.
+- **DMA/Peripheral Requesters:** Only `cpu_core` exists as a bus master today; `NUM_REQS=3` prepares ports for future DMA/security-controller integration.
+- **No Hardware Enforcement Yet:** `nonce_manager` RTL does not exist on Day 15.
+
+---
+
+## 19. Day 15 Completion Summary
+Day 15 established the NIST SP 800-232 nonce-reuse threat model, evaluated monotonic/random/structured strategies, and specified the `nonce_manager` interface, atomic FSM, per-key counter policy, reset-safe fail-closed behavior, and Day 16–21 verification plan.
