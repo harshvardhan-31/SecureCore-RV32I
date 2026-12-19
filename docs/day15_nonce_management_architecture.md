@@ -96,3 +96,118 @@ In Ascon-AEAD128, initialization computes `S = Ascon-p[12](IV || K || N) ^ (0^19
 1. Zero dependency on unimplemented analog TRNG hardware (suitable for FPGA and Icarus Verilog simulation).
 2. Deterministic, provable uniqueness per `(key_id, key_epoch)` with explicit domain/requester separation.
 3. Directly integrates with Day 4's `KEY_ID[2:0]` (`0x040`), `KEY_EPOCH` (`0x04C`), and Group D `NONCE_*` registers.
+
+---
+
+## 8. Proposed Nonce-Manager Block Diagram (`rtl/nonce_manager/nonce_manager.sv`)
+
+```mermaid
+flowchart TD
+    REQ["Multi-Requester Inputs (CPU / DMA / SecCtrl)"] --> ARB["Atomic Round-Robin Arbiter + Allowlist"]
+    KM["Key Manager Status (key_valid, key_locked, key_epoch, rekey_pulse)"] --> VAL["Request & Key-Context Validator"]
+    ARB --> VAL
+    VAL --> FSM["Nonce Allocation FSM (IDLE -> CHECK -> RESERVE -> ISSUE -> COMPLETE)"]
+    FSM --> CTR["Per-Key Monotonic Counter Bank (8 x 64-bit)"]
+    CTR --> OV["Overflow & Exhaustion Detector (Sticky Lockout)"]
+    OV --> FSM
+    FSM --> FMT["128-bit Nonce Formatter (Domain || ReqID || KeyID || Epoch || Ctr)"]
+    FMT --> ASCON["Ascon Init Interface (nonce_o, nonce_valid_o)"]
+    OV --> MON["Security Monitor Alerts (overflow, reuse_attempt, unauth_req)"]
+    NVM["Optional Persistent Counter / Boot-Epoch Provisioning"] -.-> CTR
+```
+
+---
+
+## 9. Proposed Module Interface Table (`nonce_manager`)
+
+Architectural parameterization:
+- `NUM_KEYS = 8` -> `KEY_ID_WIDTH = 3` (matches `KEY_ID[2:0]` at `0x040` in `docs/day4_security_register_map.md`).
+- `NUM_REQS = 3` -> `REQ_ID_WIDTH = 2` (`2'd0`: RV32I CPU, `2'd1`: DMA, `2'd2`: Security Controller).
+- `CTR_WIDTH = 64` (parameterizable for simulation boundary testing).
+
+| Signal | Direction | Width | Purpose | Timing / Handshake |
+|---|---:|---:|---|---|
+| `clk_i` | Input | 1 | System clock | Rising-edge synchronous |
+| `rst_ni` | Input | 1 | Active-low synchronous reset | Clears FSM; triggers fail-closed lock if persistence unverified |
+| `req_valid_i` | Input | `NUM_REQS` | Per-requester allocation request | Level/pulse held until `req_ready_o[r]` |
+| `req_ready_o` | Output | `NUM_REQS` | Grant / acceptance to winning requester | 1-cycle grant on `ST_CHECK` pass |
+| `req_key_id_i` | Input | `NUM_REQS*3` | Target key slot per requester | Sampled on `req_valid_i && req_ready_o` |
+| `req_auth_mask_i` | Input | `NUM_REQS` | Authorized requester enable bitmask | Static/config from `SECURITY_CTRL` |
+| `key_valid_i` | Input | `NUM_KEYS` | Key slot holds valid provisioned key | From `key_manager` |
+| `key_epoch_i` | Input | `32` | Active monotonic key epoch | From `key_manager` |
+| `rekey_pulse_i` | Input | `NUM_KEYS` | Pulses when slot `k` receives a fresh key | Resets slot `k` counter & clears overflow |
+| `persist_valid_i` | Input | 1 | Boot persistence / fresh-key policy satisfied | Must be `1` or slot must rekey after reset |
+| `nonce_o` | Output | 128 | Allocated 128-bit NIST SP 800-232 nonce | Valid when `nonce_valid_o == 1` |
+| `nonce_valid_o` | Output | 1 | Allocated nonce ready for `ascon_init` | Held until `nonce_ack_i` |
+| `nonce_ack_i` | Input | 1 | Consumer (`ascon_init`) accepted nonce | Completes `ST_ISSUE` -> `ST_COMPLETE` |
+| `busy_o` | Output | 1 | Allocator busy | `1` outside `ST_IDLE` |
+| `done_o` | Output | 1 | Allocation transaction complete | 1-cycle pulse in `ST_COMPLETE` |
+| `overflow_o` | Output | `NUM_KEYS` | Sticky counter-exhaustion flag per key | Latched; cleared only by `rekey_pulse_i[k]` |
+| `sec_err_o` | Output | 1 | Security error pulse (unauth, invalid key, overflow) | 1-cycle pulse to `security_monitor` |
+| `err_code_o` | Output | 3 | Encoded error reason (`NONE`, `UNAUTH`, `BAD_KEY`, `OVERFLOW`, `NO_PERSIST`) | Valid with `sec_err_o` |
+
+---
+
+## 10. Nonce Allocation FSM Design
+
+```mermaid
+stateDiagram-v2
+    [*] --> ST_IDLE
+    ST_IDLE --> ST_CHECK : "req_valid_i != 0"
+    ST_CHECK --> ST_REJECT : "unauth || !key_valid || !persist_ok"
+    ST_CHECK --> ST_ERROR : "ctr == CTR_MAX || overflow_q[k]"
+    ST_CHECK --> ST_RESERVE : "valid && !overflow"
+    ST_RESERVE --> ST_ISSUE : "ctr[k] <= ctr[k] + 1 (committed)"
+    ST_ISSUE --> ST_COMPLETE : "nonce_ack_i == 1"
+    ST_COMPLETE --> ST_IDLE : "done_o=1 (1 cycle)"
+    ST_REJECT --> ST_IDLE : "sec_err_o=1"
+    ST_ERROR --> ST_IDLE : "overflow_o[k]=1, sec_err_o=1"
+```
+
+**Critical Reservation Rule (Abort/Interrupt Safety):**  
+The per-key counter `ctr[k]` is **incremented and committed in `ST_RESERVE` BEFORE `nonce_valid_o` is asserted in `ST_ISSUE`**. Consequently, if `ascon_init` or the encryption datapath later aborts, stalls, or encounters a bus fault, the issued nonce is **already consumed** and can never be reallocated to another encryption under the same `(key_id, key_epoch)`.
+
+---
+
+## 11. Reset & Persistence Protection Strategy
+
+1. **Volatile Register Reality:** Standard FPGA/ASIC flip-flops reset to `0` on power-on or hardware reset (`rst_ni == 0`). **Do NOT assume registers survive power loss.**
+2. **Fail-Closed Reset Policy:** On `rst_ni == 0`, all key slots enter a **post-reset unverified state** (`persist_ok = 0`) unless either:
+   - *(Option A — Persistent Counter)* A verified non-volatile monotonic counter (OTP/MRAM/Flash wear-leveled block) restores `ctr_q[k] >= last_committed + 1`, OR
+   - *(Option B — Mandatory Rekey on Reset, Selected Baseline for FPGA/Sim)* `key_manager` enforces fresh key provisioning (`rekey_pulse_i[k]`) or increments `key_epoch` with a fresh session key after reset before `nonce_manager` permits encryption.
+3. **Mid-Allocation Reset:** If `rst_ni` asserts during `ST_ISSUE`, the unacknowledged nonce is treated as burned; post-reset operation requires rekeying or persisted counter recovery.
+
+---
+
+## 12. Multi-Requester Arbitration & Protection
+- **Atomic Arbitration:** A round-robin arbiter selects at most one requester `r` per allocation cycle (`ST_IDLE -> ST_CHECK`).
+- **Requester Allowlist:** `req_auth_mask_i[r]` must be `1`; unauthorized requesters transition to `ST_REJECT`, assert `sec_err_o`, and **do not modify any counter**.
+- **Domain Separation:** Embedding `requester_id[1:0]` in `nonce_o[111:110]` (or combining with atomic `tx_counter[63:0]`) guarantees that even across back-to-back grants to CPU and DMA, no two requesters can ever observe the same nonce.
+
+---
+
+## 13. Counter Overflow & Duplicate-Prevention Policy
+- **Maximum & Final Valid Allocation:** For `CTR_WIDTH = W`, `CTR_MAX = (2^W) - 1`. When `ctr_q[k] == CTR_MAX`, that final value is **never** silently wrapped to `0`.
+- **Sticky Lockout:** Attempting allocation when `ctr_q[k] == CTR_MAX` transitions to `ST_ERROR`, latches `overflow_o[k] <= 1'b1`, asserts `sec_err_o` (`ERR_OVERFLOW`), and blocks all further encryption under key slot `k` until `rekey_pulse_i[k]` installs a new key.
+- **Zero Silent Wraparound:** Wraparound from `CTR_MAX` to `0` is **strictly prohibited**.
+
+---
+
+## 14. Key & Nonce Lifecycle Relationship (Preparing for Day 18)
+- **Per-Key State:** Each of the `8` key slots maintains its own `(ctr_q[k], overflow_q[k], epoch_q[k])` tuple; keys do **not** share one global counter.
+- **Safe Rekeying:** Only when `key_manager` commits a **genuinely new** 128-bit key to slot `k` and increments `key_epoch` may `rekey_pulse_i[k]` reset `ctr_q[k]` to `0` and clear `overflow_q[k]`.
+- **In-Flight Old-Key Transactions:** A key slot cannot be overwritten (`key_locked == 1`) while `nonce_manager` or `ascon_init` is busy using that slot.
+
+---
+
+## 15. Explicit Security Invariants (Future RTL Verification Targets)
+
+| ID | Security Invariant | Enforcing Mechanism |
+|---|---|---|
+| **NR-01** | Every accepted allocation produces a strictly unique `(key_id, key_epoch, nonce)` | Per-key monotonic `ctr_q[k]` + epoch prefix |
+| **NR-02** | A reserved/issued nonce is never reallocated even after abort/fault | `ST_RESERVE` commits `ctr_q[k] + 1` before `ST_ISSUE` |
+| **NR-03** | Counter exhaustion never wraps around to `0` | `CTR_MAX` check + sticky `overflow_o[k]` lockout |
+| **NR-04** | Invalid or unauthorized requests never consume or mutate counter state | `ST_CHECK -> ST_REJECT` bypasses `ST_RESERVE` |
+| **NR-05** | Reset cannot silently reuse a prior `(K, N)` range | Fail-closed `persist_valid_i` / mandatory rekey gate |
+| **NR-06** | Competing requesters cannot receive duplicate nonces | Single-grant atomic arbiter + `ST_IDLE` lock |
+| **NR-07** | Decryption `RX_NONCE` writes cannot alter encryption counters | Separate WO MMIO path (`0x0B0–0x0BC`) |
