@@ -28,7 +28,7 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 
 ## Week 3: Intelligent Nonce Management and Key Management
 - [x] **Day 15:** Research NIST SP 800-232 nonce-reuse vulnerabilities, compare generation strategies, and design the `nonce_manager` architecture, FSM, reset/overflow policy, and security invariants (`docs/day15_nonce_management_architecture.md`, `reports/day15_nonce_management_research_report.md`).
-- [ ] **Day 16:** Implement `nonce_manager` RTL: monotonic/structured 128-bit nonce counter, atomic multi-requester handshake, and reserve-before-issue FSM.
+- [x] **Day 16:** Implement `nonce_manager` RTL (`rtl/nonce_manager/nonce_manager.sv`: 8 per-key monotonic counters, atomic round-robin handshake, reserve-before-issue FSM, basic `CTR_MAX` lockout) and unit testbench (`tb/security/tb_nonce_manager.sv`: `30/30` pass in `iverilog`/`vvp`).
 - [ ] **Day 17:** Implement nonce exhaustion warning, wrap-around lockout, and hardware-enforced nonce-freshness handshake with the Ascon core.
 - [ ] **Day 18:** Implement `key_manager` RTL: hardware-isolated key storage, write-once/lockable key slots, and zeroization interface.
 - [ ] **Day 19:** Connect `key_manager` and `nonce_manager` directly to Ascon internal ports (bypassing readable MMIO paths for secret keys).

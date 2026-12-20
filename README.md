@@ -2,8 +2,8 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 15 — Nonce Reuse Vulnerabilities & Nonce-Manager Architecture (Complete)**  
-> This project is actively under development. The baseline RV32I SoC RTL (`21/21` testbenches) and NIST SP 800-232 Ascon-AEAD128 datapath (`9/9` testbenches, `621/621` checks) are verified, and the Day 15 Intelligent Nonce-Manager architecture is specified; **nonce manager, key manager, and runtime security monitoring RTL are NOT yet implemented**.
+> **Project Status:** **Current phase: Day 16 — Secure Nonce Counter & Allocation Handshake (Complete)**  
+> This project is actively under development. The baseline RV32I SoC RTL (`21/21` testbenches), NIST SP 800-232 Ascon-AEAD128 datapath (`9/9` testbenches, `621/621` checks), and foundational `nonce_manager` RTL (`tb_nonce_manager.sv`, `30/30` checks) are verified; **advanced overflow/duplicate checks (Day 17), key management, and runtime security monitoring RTL are NOT yet implemented**.
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
 - **Baseline Reference Project:** https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
@@ -70,6 +70,7 @@ SecureCore-RV32I/
 │   ├── day13_ascon_authentication_verification.md
 │   ├── day14_ascon_known_answer_testing.md
 │   ├── day15_nonce_management_architecture.md
+│   ├── day16_nonce_manager_implementation.md
 │   ├── proposed_security_bus_integration.md
 │   ├── security_integration_observations.md
 │   ├── security_register_access_policy.md
@@ -122,7 +123,7 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
 - **Assertions & End-to-End SoC Tests:** Enforce hardware security invariants and run integrated bare-metal workloads.
 
 ## Current Development Status
-- **Phase:** Day 15 — Nonce Reuse Vulnerabilities and Nonce-Manager Architecture (Complete)
+- **Phase:** Day 16 — Secure Nonce Counter and Allocation Handshake (Complete)
 - **Completed:**
   - Day 1: Repository initialization, directory structure, conceptual architecture, and 6-week roadmap.
   - Day 2: Baseline SoC RTL & testbench import, full 5-stage pipeline/hazard/forwarding analysis ([day2_pipeline_analysis.md](docs/day2_pipeline_analysis.md)), and security integration observations ([security_integration_observations.md](docs/security_integration_observations.md)).
@@ -139,4 +140,5 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
   - Day 13: Implemented constant-time 128-bit tag comparison (`ascon_tag_verify.sv`), plaintext quarantine guard (`ascon_plaintext_guard.sv`), and auth controller (`ascon_auth_controller.sv`) with unit + E2E positive/negative verification (`78/78` pass); see [day13_ascon_authentication_verification.md](docs/day13_ascon_authentication_verification.md) and [day13_ascon_authentication_verification.md](reports/day13_ascon_authentication_verification.md).
   - Day 14: Verified the complete Ascon-AEAD128 pipeline against `15` official `ascon/ascon-c` NIST SP 800-232 KAT vectors, `4` multi-block (>32B/>64B) reference vectors, `12` tampering/auth cases, quarantine overflow, and mid-op resets (`tb/ascon/tb_ascon_aead128_kat.sv`, `241/241` pass; `621/621` across all `9` Ascon testbenches); see [day14_ascon_known_answer_testing.md](docs/day14_ascon_known_answer_testing.md) and [day14_ascon_known_answer_verification.md](reports/day14_ascon_known_answer_verification.md).
   - Day 15: Researched NIST SP 800-232 nonce-reuse vulnerabilities, compared nonce-generation strategies, and designed the `nonce_manager` architecture, atomic reserve-before-issue FSM, reset-safe persistence policy, and security invariants (`NR-01`–`NR-07`); see [day15_nonce_management_architecture.md](docs/day15_nonce_management_architecture.md) and [day15_nonce_management_research_report.md](reports/day15_nonce_management_research_report.md).
-- **Next (Day 16):** Hardware Nonce Counter and Allocation Handshake Implementation (`rtl/nonce_manager/nonce_manager.sv`).
+  - Day 16: Implemented foundational `rtl/nonce_manager/nonce_manager.sv` (8 per-key monotonic counters, round-robin arbiter, reserve-before-issue FSM, `CTR_MAX` sticky lockout, fail-closed post-reset gate) and verified `30/30` checks (`tb/security/tb_nonce_manager.sv`, `651/651` across Days 7–16); see [day16_nonce_manager_implementation.md](docs/day16_nonce_manager_implementation.md) and [day16_nonce_manager_verification.md](reports/day16_nonce_manager_verification.md).
+- **Next (Day 17):** Advanced Nonce Overflow Handling, Duplicate-Allocation Detection, and Security Checks.
