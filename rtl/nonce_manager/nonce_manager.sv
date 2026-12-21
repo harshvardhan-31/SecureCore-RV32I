@@ -1,15 +1,17 @@
 // ============================================================================
 // File: nonce_manager.sv
-// Project: SecureCore-RV32I (Day 16 — Secure Nonce Counter & Handshake)
-// Description: Foundational hardware nonce manager for NIST SP 800-232
+// Project: SecureCore-RV32I (Day 17 — Overflow & Duplicate Protection)
+// Description: Hardened hardware nonce manager for NIST SP 800-232
 //              Ascon-AEAD128 encryption:
 //                - Per-key monotonic counter bank (NUM_KEYS=8, CTR_WIDTH=64)
+//                - Redundant shadow counter bank for integrity/rollback checks
+//                - 1-deep per-key previous-allocation window + req_accepted_q
+//                  guard for duplicate-allocation detection
 //                - Atomic round-robin multi-requester arbiter (NUM_REQS=3)
-//                - Reserve-before-issue FSM (ST_RESERVE commits counter before
-//                  ST_ISSUE asserts nonce_valid_o, preventing reuse on abort)
-//                - Sticky exhaustion/overflow lockout (zero silent wraparound)
-//                - Fail-closed post-reset gate (requires persist_valid_i or
-//                  rekey_pulse_i[k] after reset)
+//                - Reserve-before-issue FSM with ST_SEC_FAULT sticky lockout
+//                - Explicit exhausted_o (final nonce issued) vs sticky
+//                  overflow_o (post-exhaustion attempt), zero wraparound
+//                - Fail-closed post-reset gate (persist_valid_i or rekey)
 // ============================================================================
 
 `timescale 1ns / 1ps
@@ -43,9 +45,12 @@ module nonce_manager #(
     // Status & security error outputs
     output logic                        busy_o,
     output logic                        done_o,
+    output logic [NUM_KEYS-1:0]         exhausted_o,
     output logic [NUM_KEYS-1:0]         overflow_o,
     output logic                        sec_err_o,
-    output logic [2:0]                  err_code_o
+    output logic [2:0]                  err_code_o,
+    output logic                        sec_fault_o,
+    output logic                        dup_detect_o
 );
 
     localparam logic [CTR_WIDTH-1:0] CTR_MAX = {CTR_WIDTH{1'b1}};
@@ -56,21 +61,28 @@ module nonce_manager #(
     localparam logic [2:0] ERR_BAD_KEY    = 3'd2;
     localparam logic [2:0] ERR_OVERFLOW   = 3'd3;
     localparam logic [2:0] ERR_NO_PERSIST = 3'd4;
+    localparam logic [2:0] ERR_DUPLICATE  = 3'd5;
+    localparam logic [2:0] ERR_INTEGRITY  = 3'd6;
 
     typedef enum logic [2:0] {
-        ST_IDLE     = 3'd0,
-        ST_CHECK    = 3'd1,
-        ST_RESERVE  = 3'd2,
-        ST_ISSUE    = 3'd3,
-        ST_COMPLETE = 3'd4,
-        ST_REJECT   = 3'd5,
-        ST_ERROR    = 3'd6
+        ST_IDLE      = 3'd0,
+        ST_CHECK     = 3'd1,
+        ST_RESERVE   = 3'd2,
+        ST_ISSUE     = 3'd3,
+        ST_COMPLETE  = 3'd4,
+        ST_REJECT    = 3'd5,
+        ST_ERROR     = 3'd6,
+        ST_SEC_FAULT = 3'd7
     } nm_state_e;
 
     nm_state_e fsm_q;
 
-    // Per-key counter & status banks
-    logic [CTR_WIDTH-1:0] ctr_q       [0:NUM_KEYS-1];
+    // Per-key primary & redundant shadow counter banks
+    logic [CTR_WIDTH-1:0] ctr_q            [0:NUM_KEYS-1];
+    logic [CTR_WIDTH-1:0] shadow_ctr_q     [0:NUM_KEYS-1];
+    logic [CTR_WIDTH-1:0] last_ctr_q       [0:NUM_KEYS-1];
+    logic [31:0]          last_epoch_q     [0:NUM_KEYS-1];
+    logic [NUM_KEYS-1:0]  last_valid_q;
     logic [NUM_KEYS-1:0]  exhausted_q;
     logic [NUM_KEYS-1:0]  overflow_q;
     logic [NUM_KEYS-1:0]  rekeyed_q;
@@ -81,14 +93,17 @@ module nonce_manager #(
     logic [2:0]           key_id_q;
     logic [31:0]          epoch_q;
     logic [CTR_WIDTH-1:0] issued_ctr_q;
+    logic                 req_accepted_q;
 
-    // Registered outputs
+    // Registered outputs & sticky fault flags
     logic [NUM_REQS-1:0]  req_ready_q;
     logic                 nonce_valid_q;
     logic                 done_q;
     logic                 sec_err_q;
     logic [2:0]           err_code_q;
     logic [2:0]           pending_err_q;
+    logic                 sec_fault_q;
+    logic                 dup_detect_q;
 
     // Round-robin requester selection (combinational)
     logic                 any_req;
@@ -111,27 +126,43 @@ module nonce_manager #(
         end
     end
 
-    // Sequential FSM, counter bank, and handshakes
+    // Integrity & duplicate helper signals for active key_id_q
+    logic integrity_mismatch;
+    logic duplicate_detected;
+
+    assign integrity_mismatch = (ctr_q[key_id_q] !== shadow_ctr_q[key_id_q]);
+    assign duplicate_detected = last_valid_q[key_id_q] &&
+                                (last_epoch_q[key_id_q] == epoch_q) &&
+                                (ctr_q[key_id_q] <= last_ctr_q[key_id_q]);
+
+    // Sequential FSM, counter bank, integrity checks, and handshakes
     always_ff @(posedge clk_i) begin
         int k;
         if (!rst_ni) begin
-            fsm_q         <= ST_IDLE;
-            rr_ptr_q      <= 2'd0;
-            req_id_q      <= 2'd0;
-            key_id_q      <= 3'd0;
-            epoch_q       <= 32'h0;
-            issued_ctr_q  <= {CTR_WIDTH{1'b0}};
-            req_ready_q   <= {NUM_REQS{1'b0}};
-            nonce_valid_q <= 1'b0;
-            done_q        <= 1'b0;
-            sec_err_q     <= 1'b0;
-            err_code_q    <= ERR_NONE;
-            pending_err_q <= ERR_NONE;
-            exhausted_q   <= {NUM_KEYS{1'b0}};
-            overflow_q    <= {NUM_KEYS{1'b0}};
-            rekeyed_q     <= {NUM_KEYS{1'b0}};
+            fsm_q          <= ST_IDLE;
+            rr_ptr_q       <= 2'd0;
+            req_id_q       <= 2'd0;
+            key_id_q       <= 3'd0;
+            epoch_q        <= 32'h0;
+            issued_ctr_q   <= {CTR_WIDTH{1'b0}};
+            req_accepted_q <= 1'b0;
+            req_ready_q    <= {NUM_REQS{1'b0}};
+            nonce_valid_q  <= 1'b0;
+            done_q         <= 1'b0;
+            sec_err_q      <= 1'b0;
+            err_code_q     <= ERR_NONE;
+            pending_err_q  <= ERR_NONE;
+            last_valid_q   <= {NUM_KEYS{1'b0}};
+            exhausted_q    <= {NUM_KEYS{1'b0}};
+            overflow_q     <= {NUM_KEYS{1'b0}};
+            rekeyed_q      <= {NUM_KEYS{1'b0}};
+            sec_fault_q    <= 1'b0;
+            dup_detect_q   <= 1'b0;
             for (k = 0; k < NUM_KEYS; k = k + 1) begin
-                ctr_q[k] <= {CTR_WIDTH{1'b0}};
+                ctr_q[k]        <= {CTR_WIDTH{1'b0}};
+                shadow_ctr_q[k] <= {CTR_WIDTH{1'b0}};
+                last_ctr_q[k]   <= {CTR_WIDTH{1'b0}};
+                last_epoch_q[k] <= 32'h0;
             end
         end else begin
             // Default single-cycle pulses
@@ -140,20 +171,30 @@ module nonce_manager #(
             sec_err_q   <= 1'b0;
             err_code_q  <= ERR_NONE;
 
-            // Handle per-key rekey pulses (only safe when idle or on non-active key)
-            for (k = 0; k < NUM_KEYS; k = k + 1) begin
-                if (rekey_pulse_i[k] && (fsm_q == ST_IDLE || key_id_q != k[2:0])) begin
-                    ctr_q[k]       <= {CTR_WIDTH{1'b0}};
-                    exhausted_q[k] <= 1'b0;
-                    overflow_q[k]  <= 1'b0;
-                    rekeyed_q[k]   <= 1'b1;
+            // Per-key rekey handling (blocked if sticky sec_fault_q is active)
+            if (!sec_fault_q) begin
+                for (k = 0; k < NUM_KEYS; k = k + 1) begin
+                    if (rekey_pulse_i[k] && (fsm_q == ST_IDLE || key_id_q != k[2:0])) begin
+                        ctr_q[k]        <= {CTR_WIDTH{1'b0}};
+                        shadow_ctr_q[k] <= {CTR_WIDTH{1'b0}};
+                        last_valid_q[k] <= 1'b0;
+                        exhausted_q[k]  <= 1'b0;
+                        overflow_q[k]   <= 1'b0;
+                        rekeyed_q[k]    <= 1'b1;
+                    end
                 end
             end
 
             case (fsm_q)
                 ST_IDLE: begin
-                    nonce_valid_q <= 1'b0;
-                    if (any_req) begin
+                    nonce_valid_q  <= 1'b0;
+                    req_accepted_q <= 1'b0;
+                    if (sec_fault_q) begin
+                        if (any_req) begin
+                            sec_err_q  <= 1'b1;
+                            err_code_q <= dup_detect_q ? ERR_DUPLICATE : ERR_INTEGRITY;
+                        end
+                    end else if (any_req) begin
                         req_id_q <= win_req;
                         key_id_q <= req_key_id_i[win_req*3 +: 3];
                         epoch_q  <= key_epoch_i;
@@ -162,8 +203,12 @@ module nonce_manager #(
                 end
 
                 ST_CHECK: begin
-                    // If requester withdrew request before acceptance, abort cleanly
-                    if (!req_valid_i[req_id_q]) begin
+                    if (sec_fault_q || integrity_mismatch) begin
+                        sec_fault_q   <= 1'b1;
+                        pending_err_q <= ERR_INTEGRITY;
+                        fsm_q         <= ST_SEC_FAULT;
+                    end else if (!req_valid_i[req_id_q]) begin
+                        // Requester withdrew request before acceptance
                         fsm_q <= ST_IDLE;
                     end else if (!req_auth_mask_i[req_id_q]) begin
                         pending_err_q <= ERR_UNAUTH;
@@ -178,31 +223,57 @@ module nonce_manager #(
                         overflow_q[key_id_q] <= 1'b1;
                         pending_err_q        <= ERR_OVERFLOW;
                         fsm_q                <= ST_ERROR;
+                    end else if (duplicate_detected) begin
+                        dup_detect_q  <= 1'b1;
+                        sec_fault_q   <= 1'b1;
+                        pending_err_q <= ERR_DUPLICATE;
+                        fsm_q         <= ST_SEC_FAULT;
                     end else begin
                         // Accept request atomically (1-cycle req_ready_o pulse)
                         req_ready_q[req_id_q] <= 1'b1;
+                        req_accepted_q        <= 1'b1;
                         rr_ptr_q              <= (int'(req_id_q) + 1) % NUM_REQS;
                         fsm_q                 <= ST_RESERVE;
                     end
                 end
 
                 ST_RESERVE: begin
-                    // Commit counter BEFORE asserting nonce_valid_o
-                    issued_ctr_q <= ctr_q[key_id_q];
-                    if (ctr_q[key_id_q] == CTR_MAX) begin
-                        exhausted_q[key_id_q] <= 1'b1;
+                    // Guard against illegal transition without req_accepted_q or integrity fault
+                    if (!req_accepted_q || integrity_mismatch) begin
+                        sec_fault_q   <= 1'b1;
+                        pending_err_q <= ERR_INTEGRITY;
+                        fsm_q         <= ST_SEC_FAULT;
+                    end else if (duplicate_detected) begin
+                        dup_detect_q  <= 1'b1;
+                        sec_fault_q   <= 1'b1;
+                        pending_err_q <= ERR_DUPLICATE;
+                        fsm_q         <= ST_SEC_FAULT;
                     end else begin
-                        ctr_q[key_id_q] <= ctr_q[key_id_q] + {{(CTR_WIDTH-1){1'b0}}, 1'b1};
+                        // Commit counter & shadow counter BEFORE asserting nonce_valid_o
+                        issued_ctr_q           <= ctr_q[key_id_q];
+                        last_ctr_q[key_id_q]   <= ctr_q[key_id_q];
+                        last_epoch_q[key_id_q] <= epoch_q;
+                        last_valid_q[key_id_q] <= 1'b1;
+                        if (ctr_q[key_id_q] == CTR_MAX) begin
+                            exhausted_q[key_id_q] <= 1'b1;
+                        end else begin
+                            ctr_q[key_id_q]        <= ctr_q[key_id_q] + {{(CTR_WIDTH-1){1'b0}}, 1'b1};
+                            shadow_ctr_q[key_id_q] <= shadow_ctr_q[key_id_q] + {{(CTR_WIDTH-1){1'b0}}, 1'b1};
+                        end
+                        nonce_valid_q <= 1'b1;
+                        fsm_q         <= ST_ISSUE;
                     end
-                    nonce_valid_q <= 1'b1;
-                    fsm_q         <= ST_ISSUE;
                 end
 
                 ST_ISSUE: begin
-                    if (nonce_ack_i) begin
+                    if (sec_fault_q) begin
                         nonce_valid_q <= 1'b0;
-                        done_q        <= 1'b1;
-                        fsm_q         <= ST_COMPLETE;
+                        fsm_q         <= ST_SEC_FAULT;
+                    end else if (nonce_ack_i) begin
+                        nonce_valid_q  <= 1'b0;
+                        req_accepted_q <= 1'b0;
+                        done_q         <= 1'b1;
+                        fsm_q          <= ST_COMPLETE;
                     end
                 end
 
@@ -222,8 +293,19 @@ module nonce_manager #(
                     fsm_q      <= ST_IDLE;
                 end
 
+                ST_SEC_FAULT: begin
+                    nonce_valid_q  <= 1'b0;
+                    req_accepted_q <= 1'b0;
+                    sec_fault_q    <= 1'b1;
+                    sec_err_q      <= 1'b1;
+                    err_code_q     <= pending_err_q;
+                    fsm_q          <= ST_IDLE;
+                end
+
                 default: begin
-                    fsm_q <= ST_IDLE;
+                    sec_fault_q   <= 1'b1;
+                    pending_err_q <= ERR_INTEGRITY;
+                    fsm_q         <= ST_SEC_FAULT;
                 end
             endcase
         end
@@ -239,7 +321,7 @@ module nonce_manager #(
         end
     endgenerate
 
-    assign nonce_o = (nonce_valid_q) ? {
+    assign nonce_o = (nonce_valid_q && !sec_fault_q) ? {
         DOMAIN_ID,
         2'b00, req_id_q,
         1'b0,  key_id_q,
@@ -249,11 +331,14 @@ module nonce_manager #(
     } : 128'h0;
 
     assign req_ready_o   = req_ready_q;
-    assign nonce_valid_o = nonce_valid_q;
+    assign nonce_valid_o = nonce_valid_q && !sec_fault_q;
     assign busy_o        = (fsm_q != ST_IDLE);
     assign done_o        = done_q;
+    assign exhausted_o   = exhausted_q;
     assign overflow_o    = overflow_q;
     assign sec_err_o     = sec_err_q;
     assign err_code_o    = err_code_q;
+    assign sec_fault_o   = sec_fault_q;
+    assign dup_detect_o  = dup_detect_q;
 
 endmodule
