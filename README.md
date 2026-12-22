@@ -2,8 +2,8 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 17 — Nonce Overflow Protection & Duplicate-Allocation Detection (Complete)**  
-> This project is actively under development. The baseline RV32I SoC RTL (`21/21` testbenches), NIST SP 800-232 Ascon-AEAD128 datapath (`9/9` testbenches, `621/621` checks), and hardened `nonce_manager` RTL (`2/2` testbenches, `59/59` checks) are verified; **key management (Day 18), runtime security monitoring, and SoC integration RTL are NOT yet implemented**.
+> **Project Status:** **Current phase: Day 18 — Secure Key Storage & Cryptographic Key Lifecycle Management (Complete)**  
+> This project is actively under development. The baseline RV32I SoC RTL (`21/21` testbenches), NIST SP 800-232 Ascon-AEAD128 datapath (`9/9` testbenches, `621/621` checks), hardened `nonce_manager` (`2/2` testbenches, `59/59` checks), and `key_manager` (`tb_key_manager.sv`, `31/31` checks) are verified; **key access control (Day 19), runtime security monitoring, and SoC integration RTL are NOT yet implemented**.
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
 - **Baseline Reference Project:** https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
@@ -72,6 +72,7 @@ SecureCore-RV32I/
 │   ├── day15_nonce_management_architecture.md
 │   ├── day16_nonce_manager_implementation.md
 │   ├── day17_nonce_overflow_and_duplicate_protection.md
+│   ├── day18_secure_key_management_architecture.md
 │   ├── proposed_security_bus_integration.md
 │   ├── security_integration_observations.md
 │   ├── security_register_access_policy.md
@@ -124,7 +125,7 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
 - **Assertions & End-to-End SoC Tests:** Enforce hardware security invariants and run integrated bare-metal workloads.
 
 ## Current Development Status
-- **Phase:** Day 17 — Advanced Nonce Overflow Protection and Duplicate-Allocation Detection (Complete)
+- **Phase:** Day 18 — Secure Key Storage and Cryptographic Key Lifecycle Management (Complete)
 - **Completed:**
   - Day 1: Repository initialization, directory structure, conceptual architecture, and 6-week roadmap.
   - Day 2: Baseline SoC RTL & testbench import, full 5-stage pipeline/hazard/forwarding analysis ([day2_pipeline_analysis.md](docs/day2_pipeline_analysis.md)), and security integration observations ([security_integration_observations.md](docs/security_integration_observations.md)).
@@ -143,4 +144,5 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
   - Day 15: Researched NIST SP 800-232 nonce-reuse vulnerabilities, compared nonce-generation strategies, and designed the `nonce_manager` architecture, atomic reserve-before-issue FSM, reset-safe persistence policy, and security invariants (`NR-01`–`NR-07`); see [day15_nonce_management_architecture.md](docs/day15_nonce_management_architecture.md) and [day15_nonce_management_research_report.md](reports/day15_nonce_management_research_report.md).
   - Day 16: Implemented foundational `rtl/nonce_manager/nonce_manager.sv` (8 per-key monotonic counters, round-robin arbiter, reserve-before-issue FSM, `CTR_MAX` sticky lockout, fail-closed post-reset gate) and verified `30/30` checks (`tb/security/tb_nonce_manager.sv`, `651/651` across Days 7–16); see [day16_nonce_manager_implementation.md](docs/day16_nonce_manager_implementation.md) and [day16_nonce_manager_verification.md](reports/day16_nonce_manager_verification.md).
   - Day 17: Hardened `rtl/nonce_manager/nonce_manager.sv` with explicit `exhausted_o` vs `overflow_o`, redundant `shadow_ctr_q` integrity checks, 1-deep per-key duplicate detection, `req_accepted_q` FSM guard, and sticky `ST_SEC_FAULT` lockout (`tb/security/tb_nonce_manager_security.sv`, `29/29` pass; `680/680` across Days 7–17); see [day17_nonce_overflow_and_duplicate_protection.md](docs/day17_nonce_overflow_and_duplicate_protection.md) and [day17_nonce_security_verification.md](reports/day17_nonce_security_verification.md).
-- **Next (Day 18):** Secure Key Storage, Key Lifecycle, and Key-Management Architecture (`key_manager`).
+  - Day 18: Implemented `rtl/key_manager/key_manager.sv` (`8 x 128`-bit isolated key slots, `4 x 32`-bit staging provisioning, lock & in-use overwrite protection, deferred/emergency invalidation, `key_epoch_o` & `rekey_pulse_o` integration with `nonce_manager` and `ascon_init`) and verified `31/31` checks (`tb/security/tb_key_manager.sv`, `711/711` across Days 7–18); see [day18_secure_key_management_architecture.md](docs/day18_secure_key_management_architecture.md) and [day18_key_manager_verification.md](reports/day18_key_manager_verification.md).
+- **Next (Day 19):** Key Provisioning Security, Access Control, and Unauthorized Key-Operation Prevention.
