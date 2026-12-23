@@ -256,6 +256,7 @@ module key_manager #(
 
     // Ready to accept 32-bit key words only in ST_KEY_LOADING
     assign key_load_ready_o = (fsm_q == ST_KEY_LOADING) && !key_load_abort_i && !zeroize_all_i;
+    assign key_load_done_o  = load_done_q;
 
     // Gate internal key output strictly by key_valid_q & !zeroize_all_i
     assign active_key_valid_o = key_valid_q[active_key_id_i] && !zeroize_all_i;
