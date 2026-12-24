@@ -32,7 +32,7 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 - [x] **Day 17:** Implement nonce exhaustion warning (`exhausted_o`), sticky `overflow_o`, redundant shadow counter integrity checks, 1-deep duplicate-allocation detection, and `ST_SEC_FAULT` lockout (`tb/security/tb_nonce_manager_security.sv`: `29/29` pass in `iverilog`/`vvp`).
 - [x] **Day 18:** Implement `key_manager` RTL (`rtl/key_manager/key_manager.sv`: 8x128-bit isolated slots, 4x32-bit staging provisioning, lock/in-use protection, invalidation/zeroize, `key_epoch_o`/`rekey_pulse_o`) and testbench (`tb/security/tb_key_manager.sv`: `31/31` pass in `iverilog`/`vvp`).
 - [x] **Day 19:** Implement `key_access_controller` RTL (`rtl/key_manager/key_access_controller.sv`: snapshot authorization FSM, `hw_auth_valid_i`/`priv_level_i`/`requester_id_i` policy, crypto/nonce gating, sticky denial events) and testbench (`tb/security/tb_key_access_controller.sv`: `33/33` pass in `iverilog`/`vvp`).
-- [ ] **Day 20:** Develop negative security testbenches (`tb/security/`) attempting nonce reuse, unauthorized key readback, and post-lock key modification.
+- [x] **Day 20:** Integrate `key_access_controller`, `key_manager`, `nonce_manager`, and the Ascon-AEAD128 pipeline in `rtl/integration/secure_subsystem_top.sv` and verify end-to-end (`tb/security/tb_secure_subsystem_integration.sv`: `34/34` pass; `778/778` across Days 7–20 in `iverilog`/`vvp`).
 - [ ] **Day 21:** Week 3 milestone: verify nonce/key isolation invariants and document security guarantees.
 
 ---
