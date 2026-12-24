@@ -621,5 +621,8 @@ module secure_subsystem_top #(
     assign done_o              = done_q;
     assign error_o             = error_q;
     assign sec_error_o         = sec_error_q || kac_denied || nm_sec_err || ac_sec_evt;
+    assign key_valid_o         = km_key_valid;
+    assign key_locked_o        = km_key_locked;
+    assign key_epoch_o         = km_key_epoch;
 
 endmodule
