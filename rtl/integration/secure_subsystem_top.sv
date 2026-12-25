@@ -127,6 +127,8 @@ module secure_subsystem_top #(
     logic         is_dec_q;
     logic [2:0]   active_key_id_q;
     logic [1:0]   active_req_id_q;
+    logic [1:0]   active_priv_q;
+    logic         active_hw_auth_q;
     logic         ad_empty_q, msg_empty_q;
     logic [127:0] rx_nonce_q, rx_tag_q, active_nonce_q;
     logic         alloc_nonce_valid_q;
@@ -155,8 +157,8 @@ module secure_subsystem_top #(
     assign kac_req_op    = (fsm_q == ST_AUTH_WAIT) ? (is_dec_q ? 3'd5 : 3'd4) : cmd_op_i;
     assign kac_req_kid   = (fsm_q == ST_AUTH_WAIT) ? active_key_id_q : cmd_key_id_i;
     assign kac_req_id    = (fsm_q == ST_AUTH_WAIT) ? active_req_id_q : cmd_req_id_i;
-    assign kac_priv      = (fsm_q == ST_AUTH_WAIT) ? crypto_priv_i : cmd_priv_i;
-    assign kac_hw_auth   = (fsm_q == ST_AUTH_WAIT) ? crypto_hw_auth_i : cmd_hw_auth_i;
+    assign kac_priv      = (fsm_q == ST_AUTH_WAIT) ? active_priv_q : cmd_priv_i;
+    assign kac_hw_auth   = (fsm_q == ST_AUTH_WAIT) ? active_hw_auth_q : cmd_hw_auth_i;
 
     assign cmd_ready_o   = cmd_active_path ? kac_req_ready : 1'b0;
     assign cmd_done_o    = (fsm_q == ST_IDLE) ? kac_done : 1'b0;
@@ -453,6 +455,8 @@ module secure_subsystem_top #(
             is_dec_q              <= 1'b0;
             active_key_id_q       <= 3'd0;
             active_req_id_q       <= 2'd0;
+            active_priv_q         <= 2'b00;
+            active_hw_auth_q      <= 1'b0;
             ad_empty_q            <= 1'b0;
             msg_empty_q           <= 1'b0;
             rx_nonce_q            <= 128'h0;
@@ -499,10 +503,12 @@ module secure_subsystem_top #(
                     nm_req_pending_q      <= 1'b0;
                     if (crypto_req_valid_i && !kac_busy && !km_busy) begin
                         tag_valid_q     <= 1'b0;
-                        is_dec_q        <= crypto_is_decrypt_i;
-                        active_key_id_q <= crypto_key_id_i;
-                        active_req_id_q <= crypto_req_id_i;
-                        ad_empty_q      <= crypto_ad_empty_i;
+                        is_dec_q         <= crypto_is_decrypt_i;
+                        active_key_id_q  <= crypto_key_id_i;
+                        active_req_id_q  <= crypto_req_id_i;
+                        active_priv_q    <= crypto_priv_i;
+                        active_hw_auth_q <= crypto_hw_auth_i;
+                        ad_empty_q       <= crypto_ad_empty_i;
                         msg_empty_q     <= crypto_msg_empty_i;
                         rx_nonce_q      <= crypto_rx_nonce_i;
                         rx_tag_q        <= crypto_rx_tag_i;
