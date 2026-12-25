@@ -124,6 +124,91 @@ module tb_secure_subsystem_security;
     );
 
     // ------------------------------------------------------------------------
+    // Instance 2: Exhaustion Boundary Subsystem (NM_CTR_WIDTH=4 -> 16 nonces)
+    // ------------------------------------------------------------------------
+    logic         e_cmd_valid, e_cmd_ready, e_cmd_done, e_cmd_denied;
+    logic [2:0]   e_cmd_op, e_cmd_kid;
+    logic         e_kl_valid, e_kl_ready;
+    logic [31:0]  e_kl_data;
+    logic         e_c_req_valid, e_c_req_ready, e_busy, e_done, e_err, e_sec_err;
+    logic [127:0] e_alloc_nonce, e_tag_out;
+    logic         e_alloc_n_valid, e_tag_valid;
+    logic [7:0]   e_key_valid, e_nonce_exh, e_nonce_ovf;
+    logic [31:0]  e_key_epoch;
+
+    secure_subsystem_top #(
+        .NUM_KEYS         (8),
+        .NUM_REQS         (3),
+        .NM_CTR_WIDTH     (4),
+        .QUARANTINE_DEPTH (8)
+    ) u_exh (
+        .clk_i                 (clk),
+        .rst_ni                (rst_n),
+        .cmd_valid_i           (e_cmd_valid),
+        .cmd_ready_o           (e_cmd_ready),
+        .cmd_op_i              (e_cmd_op),
+        .cmd_key_id_i          (e_cmd_kid),
+        .cmd_req_id_i          (2'd0),
+        .cmd_priv_i            (2'b11),
+        .cmd_hw_auth_i         (1'b1),
+        .cmd_done_o            (e_cmd_done),
+        .cmd_denied_o          (e_cmd_denied),
+        .key_load_valid_i      (e_kl_valid),
+        .key_load_ready_o      (e_kl_ready),
+        .key_data_i            (e_kl_data),
+        .key_load_abort_i      (1'b0),
+        .crypto_req_valid_i    (e_c_req_valid),
+        .crypto_req_ready_o    (e_c_req_ready),
+        .crypto_is_decrypt_i   (1'b0),
+        .crypto_key_id_i       (3'd0),
+        .crypto_req_id_i       (2'd1),
+        .crypto_priv_i         (2'b01),
+        .crypto_hw_auth_i      (1'b1),
+        .crypto_ad_empty_i     (1'b1),
+        .crypto_msg_empty_i    (1'b1),
+        .crypto_rx_nonce_i     (128'h0),
+        .crypto_rx_tag_i       (128'h0),
+        .ad_data_i             (128'h0),
+        .ad_valid_i            (1'b0),
+        .ad_ready_o            (),
+        .ad_last_i             (1'b0),
+        .ad_byte_count_i       (5'd0),
+        .msg_in_data_i         (128'h0),
+        .msg_in_valid_i        (1'b0),
+        .msg_in_ready_o        (),
+        .msg_in_last_i         (1'b0),
+        .msg_in_byte_count_i   (5'd0),
+        .msg_out_data_o        (),
+        .msg_out_valid_o       (),
+        .msg_out_ready_i       (1'b1),
+        .msg_out_last_o        (),
+        .msg_out_byte_count_o  (),
+        .alloc_nonce_o         (e_alloc_nonce),
+        .alloc_nonce_valid_o   (e_alloc_n_valid),
+        .tag_out_o             (e_tag_out),
+        .tag_valid_o           (e_tag_valid),
+        .auth_valid_o          (),
+        .auth_success_o        (),
+        .auth_failure_o        (),
+        .busy_o                (e_busy),
+        .done_o                (e_done),
+        .error_o               (e_err),
+        .persist_valid_i       (1'b0),
+        .event_clear_i         (1'b0),
+        .key_valid_o           (e_key_valid),
+        .key_locked_o          (),
+        .key_epoch_o           (e_key_epoch),
+        .nonce_exhausted_o     (e_nonce_exh),
+        .nonce_overflow_o      (e_nonce_ovf),
+        .nonce_sec_fault_o     (),
+        .sec_event_o           (),
+        .sec_event_code_o      (),
+        .sticky_denial_flags_o (),
+        .denied_count_o        (),
+        .sec_error_o           (e_sec_err)
+    );
+
+    // ------------------------------------------------------------------------
     // Concurrent System-Level Security Invariant Monitors
     // ------------------------------------------------------------------------
     always @(posedge clk) begin
@@ -201,6 +286,12 @@ module tb_secure_subsystem_security;
         msg_out_ready = 1'b1;
         persist_valid = pv;
         evt_clear     = 1'b0;
+        e_cmd_valid   = 1'b0;
+        e_cmd_op      = 3'd0;
+        e_cmd_kid     = 3'd0;
+        e_kl_valid    = 1'b0;
+        e_kl_data     = 32'h0;
+        e_c_req_valid = 1'b0;
         repeat (3) @(posedge clk);
         rst_n = 1'b1;
         @(posedge clk); #1;
@@ -405,6 +496,115 @@ module tb_secure_subsystem_security;
                     rec_pt, pt_len, n_dummy, t_dummy, ge, aok, afail);
         check_eq1("Baseline Dec+BP: auth_success==1", aok, 1'b1);
         check_eq1("Baseline Dec+BP: 25B recovered", (pt_len == 25 && rec_pt[199:0] === pt_b[199:0]), 1'b1);
+
+        // 4. 5.1 Key-Management Attacks: replacement/invalidation attempted during active Enc
+        @(negedge clk);
+        c_is_dec = 1'b0; c_kid = 3'd0; c_rid = 2'd1; c_priv = 2'b01; c_hw_auth = 1'b1;
+        c_ad_empty = 1'b1; c_msg_empty = 1'b1; c_req_valid = 1'b1;
+        @(posedge clk); #1;
+        @(negedge clk); c_req_valid = 1'b0;
+        // While u_top is busy encrypting, attempt OP_INVAL_KEY(2) via cmd_*
+        @(negedge clk);
+        cmd_op = 3'd2; cmd_kid = 3'd0; cmd_rid = 2'd0; cmd_priv = 2'b11; cmd_hw_auth = 1'b1;
+        cmd_valid = 1'b1;
+        @(posedge clk); #1;
+        check_eq1("5.1 KeyAttack: cmd_ready==0 while crypto busy", cmd_ready, 1'b0);
+        @(negedge clk); cmd_valid = 1'b0;
+        begin : blk_wait4
+            int gw; gw = 0;
+            while (!done && !error && gw < 200) begin @(posedge clk); #1; gw++; end
+        end
+        check_eq1("5.1 KeyAttack: active encryption completed safely", done, 1'b1);
+        @(posedge clk); #1; // Wait ST_DONE -> ST_IDLE
+
+        // 5. 5.3 Authentication Attacks: tampered CT, AD, nonce, tag + clean recovery
+        exec_crypto(1'b1, 3'd0, 2'd1, 2'b01, 1'b1, n0, t0, 11, ad_b, 25, ct_b ^ 512'h1, 1'b0,
+                    rec_pt, pt_len, n_dummy, t_dummy, ge, aok, afail);
+        check_eq1("5.3 AuthAttack (tamper CT): auth_failure==1", afail, 1'b1);
+        check_eq1("5.3 AuthAttack (tamper CT): 0 bytes released", (pt_len == 0), 1'b1);
+
+        exec_crypto(1'b1, 3'd0, 2'd1, 2'b01, 1'b1, n0, t0, 11, ad_b ^ 512'h1, 25, ct_b, 1'b0,
+                    rec_pt, pt_len, n_dummy, t_dummy, ge, aok, afail);
+        check_eq1("5.3 AuthAttack (tamper AD): auth_failure==1", afail, 1'b1);
+        check_eq1("5.3 AuthAttack (tamper AD): 0 bytes released", (pt_len == 0), 1'b1);
+
+        exec_crypto(1'b1, 3'd0, 2'd1, 2'b01, 1'b1, n0 ^ 128'h1, t0, 11, ad_b, 25, ct_b, 1'b0,
+                    rec_pt, pt_len, n_dummy, t_dummy, ge, aok, afail);
+        check_eq1("5.3 AuthAttack (wrong nonce): auth_failure==1", afail, 1'b1);
+        check_eq1("5.3 AuthAttack (wrong nonce): 0 bytes released", (pt_len == 0), 1'b1);
+
+        // Clean recovery after auth failures
+        exec_crypto(1'b1, 3'd0, 2'd1, 2'b01, 1'b1, n0, t0, 11, ad_b, 25, ct_b, 1'b0,
+                    rec_pt, pt_len, n_dummy, t_dummy, ge, aok, afail);
+        check_eq1("5.3 Recovery: valid Dec succeeds after failures", (aok && pt_len == 25), 1'b1);
+
+        // 6. 5.2 Nonce Exhaustion on u_exh (NM_CTR_WIDTH=4 -> 16 encryptions, 17th fails)
+        begin : blk_exh
+            int w, g, k;
+            @(negedge clk); e_cmd_op = 3'd0; e_cmd_kid = 3'd0; e_cmd_valid = 1'b1;
+            g = 0;
+            while (!e_cmd_done && g < 40) begin
+                @(posedge clk); #1;
+                if (e_cmd_ready) begin
+                    @(negedge clk); e_cmd_valid = 1'b0;
+                    for (w = 0; w < 4; w = w + 1) begin
+                        while (!e_kl_ready && g < 40) begin @(posedge clk); #1; g++; end
+                        @(negedge clk); e_kl_data = k1[w*32 +: 32]; e_kl_valid = 1'b1;
+                        @(posedge clk); #1;
+                    end
+                    @(negedge clk); e_kl_valid = 1'b0;
+                end
+                g++;
+            end
+            @(posedge clk); #1;
+
+            for (k = 0; k < 16; k = k + 1) begin
+                @(negedge clk); e_c_req_valid = 1'b1;
+                @(posedge clk); #1;
+                @(negedge clk); e_c_req_valid = 1'b0;
+                g = 0;
+                while (!e_done && !e_err && g < 200) begin @(posedge clk); #1; g++; end
+                if (e_err) begin
+                    $display("[FAIL] 5.2 Exhaustion unexpected error at k=%0d", k);
+                    err_cnt++;
+                end
+                @(posedge clk); #1; // Wait ST_DONE -> ST_IDLE
+            end
+            check_eq1("5.2 Exhaustion: 16th sets nonce_exhausted_o[0]==1", e_nonce_exh[0], 1'b1);
+
+            // 17th must fail with overflow
+            @(negedge clk); e_c_req_valid = 1'b1;
+            @(posedge clk); #1;
+            @(negedge clk); e_c_req_valid = 1'b0;
+            g = 0;
+            while (!e_done && !e_err && g < 200) begin @(posedge clk); #1; g++; end
+            check_eq1("5.2 Exhaustion: 17th encryption blocked (error==1)", e_err, 1'b1);
+            check_eq1("5.2 Exhaustion: nonce_overflow_o[0]==1", e_nonce_ovf[0], 1'b1);
+        end
+
+        // 7. 5.4 Protocol Attacks: held req, withdrawn cmd, reset during Dec
+        // 7a. Withdrawn cmd_valid before ST_CHECK_AUTH grant
+        reset_top(1'b0);
+        exec_cmd(3'd0, 3'd0, 2'd0, 2'b11, 1'b1, k1, den);
+        @(negedge clk);
+        cmd_op = 3'd2; cmd_kid = 3'd0; cmd_rid = 2'd0; cmd_priv = 2'b11; cmd_hw_auth = 1'b1;
+        cmd_valid = 1'b1;
+        @(posedge clk); #1; // ST_CAPTURE
+        @(negedge clk); cmd_valid = 1'b0; // withdraw before check
+        repeat (3) @(posedge clk); #1;
+        check_eq1("5.4 Protocol: withdrawn inval leaves key_valid[0]==1", key_valid[0], 1'b1);
+
+        // 7b. Reset mid-Decryption -> zero plaintext released, fail-closed post-reset
+        @(negedge clk);
+        c_is_dec = 1'b1; c_kid = 3'd0; c_rid = 2'd1; c_priv = 2'b01; c_hw_auth = 1'b1;
+        c_rx_nonce = n0; c_rx_tag = t0; c_ad_empty = 1'b1; c_msg_empty = 1'b1; c_req_valid = 1'b1;
+        @(posedge clk); #1;
+        @(negedge clk); c_req_valid = 1'b0;
+        repeat (10) @(posedge clk);
+        rst_n = 1'b0; @(posedge clk); #1;
+        check_eq1("5.4 Reset mid-Dec: msg_out_valid==0", msg_out_valid, 1'b0);
+        check_eq1("5.4 Reset mid-Dec: auth_valid==0", auth_valid, 1'b0);
+        check_eq1("5.4 Reset mid-Dec: key_valid==0", (key_valid == 8'h0), 1'b1);
 
         $display("-----------------------------------------------------------------");
         $display("Test Summary: %0d Tests, %0d Failures", test_cnt, err_cnt);
