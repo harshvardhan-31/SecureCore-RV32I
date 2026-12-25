@@ -2,8 +2,8 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 20 — Security Subsystem Integration & E2E Connectivity (Complete)**  
-> This project is actively under development. The baseline RV32I SoC RTL (`21/21` testbenches), NIST SP 800-232 Ascon-AEAD128 datapath (`9/9`, `621/621`), `nonce_manager` (`2/2`, `59/59`), `key_manager` (`31/31`), `key_access_controller` (`33/33`), and integrated `secure_subsystem_top` (`34/34`) are verified; **Week 4–6 runtime security monitoring, fault recovery, and SoC MMIO wrapper RTL are NOT yet implemented**.
+> **Project Status:** **Current phase: Day 21 — Week 3 Security Milestone Verification Complete**  
+> This project is actively under development. The baseline RV32I SoC RTL (`21/21` testbenches), NIST SP 800-232 Ascon-AEAD128 datapath (`9/9`, `621/621`), `nonce_manager` (`2/2`, `59/59`), `key_manager` (`31/31`), `key_access_controller` (`33/33`), and integrated `secure_subsystem_top` (`2/2`, `57/57`) are verified (`801/801` checks across `15` Ascon/security testbenches); **Week 4–6 runtime security monitoring, fault recovery, and SoC MMIO wrapper RTL are NOT yet implemented**.
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
 - **Baseline Reference Project:** https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
@@ -75,6 +75,7 @@ SecureCore-RV32I/
 │   ├── day18_secure_key_management_architecture.md
 │   ├── day19_secure_key_access_control.md
 │   ├── day20_security_subsystem_integration.md
+│   ├── day21_security_verification.md
 │   ├── proposed_security_bus_integration.md
 │   ├── security_integration_observations.md
 │   ├── security_register_access_policy.md
@@ -127,7 +128,7 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
 - **Assertions & End-to-End SoC Tests:** Enforce hardware security invariants and run integrated bare-metal workloads.
 
 ## Current Development Status
-- **Phase:** Day 20 — Security Subsystem Integration and End-to-End Hardware Connectivity (Complete)
+- **Phase:** Day 21 — System-Level Security Verification & Adversarial Testing (Week 3 Complete)
 - **Completed:**
   - Day 1: Repository initialization, directory structure, conceptual architecture, and 6-week roadmap.
   - Day 2: Baseline SoC RTL & testbench import, full 5-stage pipeline/hazard/forwarding analysis ([day2_pipeline_analysis.md](docs/day2_pipeline_analysis.md)), and security integration observations ([security_integration_observations.md](docs/security_integration_observations.md)).
@@ -149,4 +150,5 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
   - Day 18: Implemented `rtl/key_manager/key_manager.sv` (`8 x 128`-bit isolated key slots, `4 x 32`-bit staging provisioning, lock & in-use overwrite protection, deferred/emergency invalidation, `key_epoch_o` & `rekey_pulse_o` integration with `nonce_manager` and `ascon_init`) and verified `31/31` checks (`tb/security/tb_key_manager.sv`, `711/711` across Days 7–18); see [day18_secure_key_management_architecture.md](docs/day18_secure_key_management_architecture.md) and [day18_key_manager_verification.md](reports/day18_key_manager_verification.md).
   - Day 19: Implemented `rtl/key_manager/key_access_controller.sv` (snapshot-captured authorization FSM, fail-closed `hw_auth_valid_i`/`priv_level_i`/`requester_id_i` policy, crypto/nonce gating, and Day-20-ready event reporting) and fixed `key_load_done_o` in `key_manager.sv` (`tb/security/tb_key_access_controller.sv`, `33/33` pass; `744/744` across Days 7–19); see [day19_secure_key_access_control.md](docs/day19_secure_key_access_control.md) and [day19_key_access_control_verification.md](reports/day19_key_access_control_verification.md).
   - Day 20: Integrated `key_access_controller`, `key_manager`, `nonce_manager`, and the complete NIST SP 800-232 Ascon-AEAD128 pipeline in `rtl/integration/secure_subsystem_top.sv` (`tb/security/tb_secure_subsystem_integration.sv`, `34/34` pass; `778/778` across Days 7–20); see [day20_security_subsystem_integration.md](docs/day20_security_subsystem_integration.md) and [day20_security_subsystem_integration_verification.md](reports/day20_security_subsystem_integration_verification.md).
-- **Next (Day 21):** Week 3 Security Milestone Verification & Nonce/Key Isolation Sign-Off.
+  - Day 21: Executed system-level security & adversarial verification on `secure_subsystem_top.sv` (`tb/security/tb_secure_subsystem_security.sv`, `23/23` pass; `801/801` across `15` Ascon/security testbenches) and fixed mid-flight privilege latching (`F-21-01`); see [day21_security_verification.md](docs/day21_security_verification.md) and [day21_system_security_verification.md](reports/day21_system_security_verification.md).
+- **Next (Day 22 — Week 4):** Runtime Security Monitor (`security_monitor`) Telemetry Bus & Event Detection.
