@@ -172,7 +172,7 @@ module key_manager #(
                                 key_error_q <= 1'b1;
                                 err_code_q  <= ERR_LOCKED;
                                 fsm_q       <= ST_KEY_ERROR;
-                            end else if (crypto_busy_i && (active_key_id_i == load_key_id_i)) begin
+                            end else if ((crypto_busy_i && (active_key_id_i == load_key_id_i)) || pending_inval_q[load_key_id_i]) begin
                                 key_error_q <= 1'b1;
                                 err_code_q  <= ERR_IN_USE;
                                 fsm_q       <= ST_KEY_ERROR;

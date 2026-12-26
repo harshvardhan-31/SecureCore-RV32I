@@ -135,6 +135,7 @@ module secure_subsystem_top #(
     logic [127:0] tag_out_q;
     logic         tag_valid_q;
     logic         done_q, error_q, sec_error_q;
+    logic         sub_clear_q, ac_clear_q;
 
     // ------------------------------------------------------------------------
     // Key Access Controller Arbitration (crypto FSM vs external cmd_*)
@@ -301,7 +302,7 @@ module secure_subsystem_top #(
     ascon_init u_init (
         .clk_i               (clk_i),
         .rst_ni              (rst_ni),
-        .clear_i             (1'b0),
+        .clear_i             (sub_clear_q),
         .start_i             (init_start),
         .key_i               (km_active_key),
         .nonce_i             (active_nonce_q),
@@ -316,7 +317,7 @@ module secure_subsystem_top #(
     ascon_ad u_ad (
         .clk_i           (clk_i),
         .rst_ni          (rst_ni),
-        .clear_i         (1'b0),
+        .clear_i         (sub_clear_q),
         .start_i         (ad_start),
         .ad_empty_i      (ad_empty_q),
         .initial_state_i (init_state),
@@ -339,7 +340,7 @@ module secure_subsystem_top #(
     ascon_encrypt u_enc (
         .clk_i           (clk_i),
         .rst_ni          (rst_ni),
-        .clear_i         (1'b0),
+        .clear_i         (sub_clear_q),
         .start_i         (enc_start),
         .pt_empty_i      (msg_empty_q),
         .initial_state_i (ad_state),
@@ -369,7 +370,7 @@ module secure_subsystem_top #(
     ascon_decrypt #(.STAGING_DEPTH(QUARANTINE_DEPTH)) u_dec (
         .clk_i                 (clk_i),
         .rst_ni                (rst_ni),
-        .clear_i               (1'b0),
+        .clear_i               (sub_clear_q),
         .start_i               (dec_start),
         .ct_empty_i            (msg_empty_q),
         .initial_state_i       (ad_state),
@@ -400,7 +401,7 @@ module secure_subsystem_top #(
     ascon_finalize u_fin (
         .clk_i         (clk_i),
         .rst_ni        (rst_ni),
-        .clear_i       (1'b0),
+        .clear_i       (sub_clear_q),
         .start_i       (fin_start),
         .state_i       (is_dec_q ? dec_state : enc_state),
         .key_i         (km_active_key),
@@ -420,7 +421,7 @@ module secure_subsystem_top #(
     ascon_auth_controller #(.DEPTH(QUARANTINE_DEPTH)) u_auth (
         .clk_i                  (clk_i),
         .rst_ni                 (rst_ni),
-        .clear_i                (1'b0),
+        .clear_i                (ac_clear_q),
         .start_i                (ac_start),
         .expected_tag_i         (fin_tag_out),
         .expected_tag_valid_i   (is_dec_q ? fin_done : 1'b0),
@@ -468,6 +469,8 @@ module secure_subsystem_top #(
             done_q                <= 1'b0;
             error_q               <= 1'b0;
             sec_error_q           <= 1'b0;
+            sub_clear_q           <= 1'b0;
+            ac_clear_q            <= 1'b0;
             kac_req_from_crypto_q <= 1'b0;
             nm_req_pending_q      <= 1'b0;
             nm_nonce_ack          <= 1'b0;
@@ -483,6 +486,8 @@ module secure_subsystem_top #(
             done_q       <= 1'b0;
             error_q      <= 1'b0;
             sec_error_q  <= 1'b0;
+            sub_clear_q  <= 1'b0;
+            ac_clear_q   <= 1'b0;
             nm_nonce_ack <= 1'b0;
             init_start   <= 1'b0;
             ad_start     <= 1'b0;
@@ -518,7 +523,9 @@ module secure_subsystem_top #(
 
                 ST_AUTH_WAIT: begin
                     if (kac_denied) begin
-                        fsm_q <= ST_ERR;
+                        sub_clear_q <= 1'b1;
+                        ac_clear_q  <= 1'b1;
+                        fsm_q       <= ST_ERR;
                     end else if (kac_crypto_auth_grant) begin
                         if (is_dec_q) begin
                             active_nonce_q <= rx_nonce_q;
@@ -526,6 +533,7 @@ module secure_subsystem_top #(
                             ac_start       <= 1'b1;
                             fsm_q          <= ST_INIT;
                         end else begin
+                            ac_clear_q       <= 1'b1; // clear prior decrypt auth status
                             nm_req_pending_q <= 1'b1;
                             fsm_q            <= ST_NONCE_ALLOC;
                         end
@@ -535,6 +543,8 @@ module secure_subsystem_top #(
                 ST_NONCE_ALLOC: begin
                     if (nm_sec_err || nonce_sec_fault_o) begin
                         nm_req_pending_q <= 1'b0;
+                        sub_clear_q      <= 1'b1;
+                        ac_clear_q       <= 1'b1;
                         fsm_q            <= ST_ERR;
                     end else if (nm_nonce_valid) begin
                         active_nonce_q      <= nm_nonce;
@@ -563,7 +573,9 @@ module secure_subsystem_top #(
 
                 ST_DATA: begin
                     if ((is_dec_q && (dec_err || dec_q_ovf || ac_ovf)) || (!is_dec_q && enc_err)) begin
-                        fsm_q <= ST_ERR;
+                        sub_clear_q <= 1'b1;
+                        ac_clear_q  <= 1'b1;
+                        fsm_q       <= ST_ERR;
                     end else if ((is_dec_q && dec_done) || (!is_dec_q && enc_done)) begin
                         fin_start <= 1'b1;
                         if (is_dec_q) ac_rcv_valid <= 1'b1;
@@ -593,13 +605,20 @@ module secure_subsystem_top #(
                 end
 
                 ST_DONE: begin
-                    fsm_q <= ST_IDLE;
+                    rx_nonce_q <= 128'h0;
+                    rx_tag_q   <= 128'h0;
+                    fsm_q      <= ST_IDLE;
                 end
 
                 ST_ERR: begin
-                    error_q     <= 1'b1;
-                    sec_error_q <= 1'b1;
-                    fsm_q       <= ST_IDLE;
+                    tag_valid_q    <= 1'b0;
+                    tag_out_q      <= 128'h0;
+                    rx_nonce_q     <= 128'h0;
+                    rx_tag_q       <= 128'h0;
+                    active_nonce_q <= 128'h0;
+                    error_q        <= 1'b1;
+                    sec_error_q    <= 1'b1;
+                    fsm_q          <= ST_IDLE;
                 end
 
                 default: begin
