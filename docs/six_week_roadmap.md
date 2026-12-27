@@ -39,8 +39,8 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 
 ## Week 4: Runtime Security Monitor and Attack Detection
 - [x] **Day 22:** Security hardening & remediation (`F-22-01` stale auth/tag clear, `F-22-02` `sub_clear_q` datapath wipe, `F-22-03` pending-invalidation load guard; `tb/security/tb_secure_subsystem_hardening.sv`: `17/17` pass; `818/818` across `16` testbenches).
-- [ ] **Day 23:** Implement illegal MMIO access detection and unauthorized security-register write/read traps.
-- [ ] **Day 24:** Implement control-flow anomaly and unexpected execution state monitors (e.g., invalid PC alignment, unexpected privilege/region jumps).
+- [x] **Day 23:** Audit remediation (`AUD-06`, `AUD-07`) & automated verification infrastructure (`scripts/run_regression.ps1`, `37/37` TBs pass, `docs/verification_framework.md`, `docs/requirements_verification_matrix.md`).
+- [ ] **Day 24:** Implement illegal MMIO access detection, unauthorized security-register traps, and control-flow/execution-state monitoring (`security_monitor`).
 - [ ] **Day 25:** Implement cryptographic anomaly monitoring (nonce-reuse attempt alerts, premature crypto abort detection, key-lock violation flags).
 - [ ] **Day 26:** Design alert severity classification, sticky security status registers, and interrupt/trap signaling to the RV32I core.
 - [ ] **Day 27:** Write attack-simulation testbenches (simulating illegal MMIO probes, nonce-reuse attacks, and control-flow corruption).
