@@ -30,6 +30,7 @@
 5. **Verify Tag Before Plaintext Release:** Wait for `CRYPTO_STATUS.DONE == 1` and check `CRYPTO_STATUS.AUTH_FAIL` (`bit 3`):
    - **If `AUTH_FAIL == 0`:** `OUT_VALID` releases authenticated plaintext on `CRYPTO_DATA_OUT` (`0x028`).
    - **If `AUTH_FAIL == 1`:** Hardware zeroizes the internal plaintext buffer and blocks `CRYPTO_DATA_OUT` readout; software must treat the packet as forged/corrupted.
+   - **Quarantine Buffer Capacity (`AUD-07`):** The current hardware `ascon_plaintext_guard` quarantine FIFO defaults to `QUARANTINE_DEPTH = 8` 128-bit rate blocks (128 bytes max per unverified decryption message). Software must chunk messages exceeding 128 bytes or monitor quarantine overflow status once wired in the Week 6 MMIO wrapper.
 
 ---
 
