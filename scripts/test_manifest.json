@@ -1,0 +1,427 @@
+{
+  "schema_version": "1.0",
+  "project": "SecureCore-RV32I",
+  "simulator": "iverilog",
+  "iverilog_flags": ["-g2012", "-Wall"],
+  "tests": [
+    {
+      "name": "tb_alu",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_alu.sv",
+      "include_dirs": [],
+      "sources": ["rtl/riscv_core/alu.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_register_file",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_register_file.sv",
+      "include_dirs": [],
+      "sources": ["rtl/riscv_core/register_file.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_instruction_decoder",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_instruction_decoder.sv",
+      "include_dirs": [],
+      "sources": ["rtl/riscv_core/instruction_decoder.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_immediate_generator",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_immediate_generator.sv",
+      "include_dirs": [],
+      "sources": ["rtl/riscv_core/immediate_generator.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_control_unit",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_control_unit.sv",
+      "include_dirs": [],
+      "sources": ["rtl/riscv_core/control_unit.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_pipeline_registers",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_pipeline_registers.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/riscv_core/if_id_reg.sv",
+        "rtl/riscv_core/id_ex_reg.sv",
+        "rtl/riscv_core/ex_mem_reg.sv",
+        "rtl/riscv_core/mem_wb_reg.sv"
+      ],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_load_store_unit",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_load_store_unit.sv",
+      "include_dirs": [],
+      "sources": ["rtl/riscv_core/load_store_unit.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_hazard_unit",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_hazard_unit.sv",
+      "include_dirs": [],
+      "sources": ["rtl/riscv_core/hazard_unit.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_forwarding_unit",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_forwarding_unit.sv",
+      "include_dirs": [],
+      "sources": ["rtl/riscv_core/forwarding_unit.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_instruction_memory",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_instruction_memory.sv",
+      "include_dirs": [],
+      "sources": ["rtl/memory/instruction_memory.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_data_memory",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_data_memory.sv",
+      "include_dirs": [],
+      "sources": ["rtl/memory/data_memory.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_bus_interconnect",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_bus_interconnect.sv",
+      "include_dirs": [],
+      "sources": ["rtl/bus/bus_interconnect.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_uart_controller",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_uart_controller.sv",
+      "include_dirs": [],
+      "sources": ["rtl/peripherals/uart_controller.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_spi_master",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_spi_master.sv",
+      "include_dirs": [],
+      "sources": ["rtl/peripherals/spi_master.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_timer",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_timer.sv",
+      "include_dirs": [],
+      "sources": ["rtl/peripherals/timer.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_interrupt_controller",
+      "category": "processor_unit",
+      "suite": "unit",
+      "tb": "tb/processor/unit/tb_interrupt_controller.sv",
+      "include_dirs": [],
+      "sources": ["rtl/peripherals/interrupt_controller.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_cpu_core",
+      "category": "processor_system",
+      "suite": "system",
+      "tb": "tb/processor/system/tb_cpu_core.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/riscv_core/*.sv",
+        "tb/processor/models/*.sv"
+      ],
+      "timeout_sec": 60
+    },
+    {
+      "name": "tb_cpu_forwarding",
+      "category": "processor_system",
+      "suite": "system",
+      "tb": "tb/processor/system/tb_cpu_forwarding.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/riscv_core/*.sv",
+        "tb/processor/models/*.sv"
+      ],
+      "timeout_sec": 60
+    },
+    {
+      "name": "tb_hazard_integration",
+      "category": "processor_system",
+      "suite": "system",
+      "tb": "tb/processor/system/tb_hazard_integration.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/riscv_core/*.sv",
+        "tb/processor/models/*.sv"
+      ],
+      "timeout_sec": 60
+    },
+    {
+      "name": "tb_soc_bus_integration",
+      "category": "processor_system",
+      "suite": "system",
+      "tb": "tb/processor/system/tb_soc_bus_integration.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/riscv_core/*.sv",
+        "rtl/memory/*.sv",
+        "rtl/bus/bus_interconnect.sv",
+        "rtl/peripherals/*.sv"
+      ],
+      "timeout_sec": 60
+    },
+    {
+      "name": "tb_rv32i_soc_top",
+      "category": "processor_system",
+      "suite": "system",
+      "tb": "tb/processor/system/tb_rv32i_soc_top.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/riscv_core/*.sv",
+        "rtl/memory/*.sv",
+        "rtl/bus/bus_interconnect.sv",
+        "rtl/peripherals/*.sv",
+        "rtl/integration/rv32i_soc_top.sv"
+      ],
+      "timeout_sec": 60
+    },
+    {
+      "name": "tb_ascon_permutation",
+      "category": "crypto",
+      "suite": "crypto",
+      "tb": "tb/ascon/tb_ascon_permutation.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/ascon/ascon_state.sv",
+        "rtl/ascon/ascon_round.sv",
+        "rtl/ascon/ascon_permutation.sv"
+      ],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_ascon_init",
+      "category": "crypto",
+      "suite": "crypto",
+      "tb": "tb/ascon/tb_ascon_init.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/ascon/ascon_state.sv",
+        "rtl/ascon/ascon_round.sv",
+        "rtl/ascon/ascon_permutation.sv",
+        "rtl/ascon/ascon_init.sv"
+      ],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_ascon_ad",
+      "category": "crypto",
+      "suite": "crypto",
+      "tb": "tb/ascon/tb_ascon_ad.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/ascon/ascon_state.sv",
+        "rtl/ascon/ascon_round.sv",
+        "rtl/ascon/ascon_permutation.sv",
+        "rtl/ascon/ascon_ad.sv"
+      ],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_ascon_encrypt",
+      "category": "crypto",
+      "suite": "crypto",
+      "tb": "tb/ascon/tb_ascon_encrypt.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/ascon/ascon_state.sv",
+        "rtl/ascon/ascon_round.sv",
+        "rtl/ascon/ascon_permutation.sv",
+        "rtl/ascon/ascon_encrypt.sv"
+      ],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_ascon_decrypt",
+      "category": "crypto",
+      "suite": "crypto",
+      "tb": "tb/ascon/tb_ascon_decrypt.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/ascon/ascon_state.sv",
+        "rtl/ascon/ascon_round.sv",
+        "rtl/ascon/ascon_permutation.sv",
+        "rtl/ascon/ascon_decrypt.sv"
+      ],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_ascon_finalize",
+      "category": "crypto",
+      "suite": "crypto",
+      "tb": "tb/ascon/tb_ascon_finalize.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/ascon/ascon_state.sv",
+        "rtl/ascon/ascon_round.sv",
+        "rtl/ascon/ascon_permutation.sv",
+        "rtl/ascon/ascon_finalize.sv"
+      ],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_ascon_tag_verify",
+      "category": "crypto",
+      "suite": "crypto",
+      "tb": "tb/ascon/tb_ascon_tag_verify.sv",
+      "include_dirs": [],
+      "sources": ["rtl/ascon/ascon_tag_verify.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_ascon_plaintext_guard",
+      "category": "crypto",
+      "suite": "crypto",
+      "tb": "tb/ascon/tb_ascon_plaintext_guard.sv",
+      "include_dirs": [],
+      "sources": ["rtl/ascon/*.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_ascon_aead128_kat",
+      "category": "crypto",
+      "suite": "crypto",
+      "tb": "tb/ascon/tb_ascon_aead128_kat.sv",
+      "include_dirs": ["tb/ascon"],
+      "sources": ["rtl/ascon/*.sv"],
+      "timeout_sec": 60
+    },
+    {
+      "name": "tb_nonce_manager",
+      "category": "security",
+      "suite": "security",
+      "tb": "tb/security/tb_nonce_manager.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/nonce_manager/nonce_manager.sv",
+        "rtl/ascon/ascon_state.sv",
+        "rtl/ascon/ascon_round.sv",
+        "rtl/ascon/ascon_permutation.sv",
+        "rtl/ascon/ascon_init.sv"
+      ],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_nonce_manager_security",
+      "category": "adversarial",
+      "suite": "security",
+      "tb": "tb/security/tb_nonce_manager_security.sv",
+      "include_dirs": [],
+      "sources": ["rtl/nonce_manager/nonce_manager.sv"],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_key_manager",
+      "category": "security",
+      "suite": "security",
+      "tb": "tb/security/tb_key_manager.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/key_manager/key_manager.sv",
+        "rtl/nonce_manager/nonce_manager.sv",
+        "rtl/ascon/ascon_state.sv",
+        "rtl/ascon/ascon_round.sv",
+        "rtl/ascon/ascon_permutation.sv",
+        "rtl/ascon/ascon_init.sv"
+      ],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_key_access_controller",
+      "category": "security",
+      "suite": "security",
+      "tb": "tb/security/tb_key_access_controller.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/key_manager/key_manager.sv",
+        "rtl/key_manager/key_access_controller.sv",
+        "rtl/nonce_manager/nonce_manager.sv"
+      ],
+      "timeout_sec": 30
+    },
+    {
+      "name": "tb_secure_subsystem_integration",
+      "category": "integration",
+      "suite": "security",
+      "tb": "tb/security/tb_secure_subsystem_integration.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/ascon/*.sv",
+        "rtl/nonce_manager/nonce_manager.sv",
+        "rtl/key_manager/*.sv",
+        "rtl/integration/secure_subsystem_top.sv"
+      ],
+      "timeout_sec": 60
+    },
+    {
+      "name": "tb_secure_subsystem_security",
+      "category": "adversarial",
+      "suite": "security",
+      "tb": "tb/security/tb_secure_subsystem_security.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/ascon/*.sv",
+        "rtl/nonce_manager/nonce_manager.sv",
+        "rtl/key_manager/*.sv",
+        "rtl/integration/secure_subsystem_top.sv"
+      ],
+      "timeout_sec": 60
+    },
+    {
+      "name": "tb_secure_subsystem_hardening",
+      "category": "adversarial",
+      "suite": "security",
+      "tb": "tb/security/tb_secure_subsystem_hardening.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/ascon/*.sv",
+        "rtl/nonce_manager/nonce_manager.sv",
+        "rtl/key_manager/*.sv",
+        "rtl/integration/secure_subsystem_top.sv"
+      ],
+      "timeout_sec": 60
+    }
+  ]
+}
