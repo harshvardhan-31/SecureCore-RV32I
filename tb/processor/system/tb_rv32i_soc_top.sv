@@ -51,8 +51,12 @@ module tb_rv32i_soc_top;
         .spi_mosi_o (spi_mosi),
         .spi_miso_i (spi_miso),
         .spi_cs_no  (spi_cs_n),
-        .ext_irq_i  (ext_irq),
-        .irq_o      (soc_irq)
+        .ext_irq_i           (ext_irq),
+        .irq_o               (soc_irq),
+        .sec_admin_en_i      (1'b0),
+        .sec_persist_valid_i (1'b1),
+        .sec_event_o         (),
+        .sec_error_o         ()
     );
 
     int test_count  = 0;

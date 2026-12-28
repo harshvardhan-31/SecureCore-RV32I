@@ -44,7 +44,13 @@ module rv32i_soc_top #(
     input  logic        ext_irq_i,
 
     // Aggregated Interrupt Output (External Observation / Verifier)
-    output logic        irq_o
+    output logic        irq_o,
+
+    // Security Subsystem Sideband Ports (Day 24 Slave 5 Integration)
+    input  logic        sec_admin_en_i,
+    input  logic        sec_persist_valid_i,
+    output logic        sec_event_o,
+    output logic        sec_error_o
 );
 
     // =========================================================================
@@ -125,6 +131,11 @@ module rv32i_soc_top #(
     logic        s4_req, s4_we, s4_ready, s4_error;
     logic [31:0] s4_addr, s4_wdata, s4_rdata;
     logic [3:0]  s4_be;
+
+    // Slave 5: Security Subsystem (0x2000_4000 - 0x2000_4FFF)
+    logic        s5_req, s5_we, s5_ready, s5_error;
+    logic [31:0] s5_addr, s5_wdata, s5_rdata;
+    logic [3:0]  s5_be;
 
     // =========================================================================
     // 5. Peripheral Interrupt Signals
@@ -241,7 +252,17 @@ module rv32i_soc_top #(
         .s4_be_o    (s4_be),
         .s4_ready_i (s4_ready),
         .s4_rdata_i (s4_rdata),
-        .s4_error_i (s4_error)
+        .s4_error_i (s4_error),
+
+        // Slave 5: Security Subsystem
+        .s5_req_o   (s5_req),
+        .s5_we_o    (s5_we),
+        .s5_addr_o  (s5_addr),
+        .s5_wdata_o (s5_wdata),
+        .s5_be_o    (s5_be),
+        .s5_ready_i (s5_ready),
+        .s5_rdata_i (s5_rdata),
+        .s5_error_i (s5_error)
     );
 
     // =========================================================================
@@ -339,6 +360,26 @@ module rv32i_soc_top #(
         .timer_irq_i (timer_irq),
         .ext_irq_i   (ext_irq_sync),
         .irq_o       (irq_o)
+    );
+
+    // =========================================================================
+    // 14. Security Subsystem MMIO Wrapper (Slave 5: 0x2000_4000 - 0x2000_4FFF)
+    // =========================================================================
+    security_mmio_wrapper u_security_mmio (
+        .clk_i           (clk_i),
+        .rst_ni          (rst_ni),
+        .req_i           (s5_req),
+        .we_i            (s5_we),
+        .addr_i          (s5_addr),
+        .wdata_i         (s5_wdata),
+        .be_i            (s5_be),
+        .ready_o         (s5_ready),
+        .rdata_o         (s5_rdata),
+        .error_o         (s5_error),
+        .sec_admin_en_i  (sec_admin_en_i),
+        .persist_valid_i (sec_persist_valid_i),
+        .sec_event_o     (sec_event_o),
+        .sec_error_o     (sec_error_o)
     );
 
 endmodule
