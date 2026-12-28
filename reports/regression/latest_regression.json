@@ -1,11 +1,11 @@
 ﻿{
-    "generated_utc":  "2026-12-27T06:59:41Z",
+    "generated_utc":  "2026-12-28T05:38:34Z",
     "simulator":  "Icarus Verilog version 12.0 (devel) (s20150603-1110-g18392a46)",
-    "total_tbs":  37,
-    "passed_tbs":  37,
+    "total_tbs":  38,
+    "passed_tbs":  38,
     "failed_tbs":  0,
-    "total_checks":  1065,
-    "passed_checks":  1065,
+    "total_checks":  1082,
+    "passed_checks":  1082,
     "failed_checks":  0,
     "results":  [
                     {
@@ -19,7 +19,7 @@
                         "checks_executed":  40,
                         "checks_passed":  40,
                         "checks_failed":  0,
-                        "duration_ms":  331
+                        "duration_ms":  385
                     },
                     {
                         "name":  "tb_register_file",
@@ -32,7 +32,7 @@
                         "checks_executed":  68,
                         "checks_passed":  68,
                         "checks_failed":  0,
-                        "duration_ms":  266
+                        "duration_ms":  269
                     },
                     {
                         "name":  "tb_instruction_decoder",
@@ -45,7 +45,7 @@
                         "checks_executed":  14,
                         "checks_passed":  14,
                         "checks_failed":  0,
-                        "duration_ms":  287
+                        "duration_ms":  291
                     },
                     {
                         "name":  "tb_immediate_generator",
@@ -58,7 +58,7 @@
                         "checks_executed":  11,
                         "checks_passed":  11,
                         "checks_failed":  0,
-                        "duration_ms":  349
+                        "duration_ms":  374
                     },
                     {
                         "name":  "tb_control_unit",
@@ -71,7 +71,7 @@
                         "checks_executed":  13,
                         "checks_passed":  13,
                         "checks_failed":  0,
-                        "duration_ms":  276
+                        "duration_ms":  280
                     },
                     {
                         "name":  "tb_pipeline_registers",
@@ -84,7 +84,7 @@
                         "checks_executed":  4,
                         "checks_passed":  4,
                         "checks_failed":  0,
-                        "duration_ms":  255
+                        "duration_ms":  278
                     },
                     {
                         "name":  "tb_load_store_unit",
@@ -97,7 +97,7 @@
                         "checks_executed":  11,
                         "checks_passed":  11,
                         "checks_failed":  0,
-                        "duration_ms":  264
+                        "duration_ms":  278
                     },
                     {
                         "name":  "tb_hazard_unit",
@@ -110,7 +110,7 @@
                         "checks_executed":  0,
                         "checks_passed":  0,
                         "checks_failed":  0,
-                        "duration_ms":  257
+                        "duration_ms":  292
                     },
                     {
                         "name":  "tb_forwarding_unit",
@@ -123,7 +123,7 @@
                         "checks_executed":  0,
                         "checks_passed":  0,
                         "checks_failed":  0,
-                        "duration_ms":  254
+                        "duration_ms":  305
                     },
                     {
                         "name":  "tb_instruction_memory",
@@ -149,7 +149,7 @@
                         "checks_executed":  10,
                         "checks_passed":  10,
                         "checks_failed":  0,
-                        "duration_ms":  265
+                        "duration_ms":  272
                     },
                     {
                         "name":  "tb_bus_interconnect",
@@ -162,7 +162,7 @@
                         "checks_executed":  11,
                         "checks_passed":  11,
                         "checks_failed":  0,
-                        "duration_ms":  261
+                        "duration_ms":  313
                     },
                     {
                         "name":  "tb_uart_controller",
@@ -175,7 +175,7 @@
                         "checks_executed":  8,
                         "checks_passed":  8,
                         "checks_failed":  0,
-                        "duration_ms":  267
+                        "duration_ms":  303
                     },
                     {
                         "name":  "tb_spi_master",
@@ -188,7 +188,7 @@
                         "checks_executed":  7,
                         "checks_passed":  7,
                         "checks_failed":  0,
-                        "duration_ms":  265
+                        "duration_ms":  277
                     },
                     {
                         "name":  "tb_timer",
@@ -201,7 +201,7 @@
                         "checks_executed":  7,
                         "checks_passed":  7,
                         "checks_failed":  0,
-                        "duration_ms":  270
+                        "duration_ms":  274
                     },
                     {
                         "name":  "tb_interrupt_controller",
@@ -214,7 +214,7 @@
                         "checks_executed":  10,
                         "checks_passed":  10,
                         "checks_failed":  0,
-                        "duration_ms":  269
+                        "duration_ms":  272
                     },
                     {
                         "name":  "tb_cpu_core",
@@ -227,7 +227,7 @@
                         "checks_executed":  14,
                         "checks_passed":  14,
                         "checks_failed":  0,
-                        "duration_ms":  432
+                        "duration_ms":  501
                     },
                     {
                         "name":  "tb_cpu_forwarding",
@@ -240,7 +240,7 @@
                         "checks_executed":  0,
                         "checks_passed":  0,
                         "checks_failed":  0,
-                        "duration_ms":  456
+                        "duration_ms":  475
                     },
                     {
                         "name":  "tb_hazard_integration",
@@ -253,7 +253,7 @@
                         "checks_executed":  0,
                         "checks_passed":  0,
                         "checks_failed":  0,
-                        "duration_ms":  447
+                        "duration_ms":  530
                     },
                     {
                         "name":  "tb_soc_bus_integration",
@@ -266,7 +266,7 @@
                         "checks_executed":  6,
                         "checks_passed":  6,
                         "checks_failed":  0,
-                        "duration_ms":  333
+                        "duration_ms":  348
                     },
                     {
                         "name":  "tb_rv32i_soc_top",
@@ -279,7 +279,7 @@
                         "checks_executed":  6,
                         "checks_passed":  6,
                         "checks_failed":  0,
-                        "duration_ms":  347
+                        "duration_ms":  520
                     },
                     {
                         "name":  "tb_ascon_permutation",
@@ -292,7 +292,7 @@
                         "checks_executed":  29,
                         "checks_passed":  29,
                         "checks_failed":  0,
-                        "duration_ms":  283
+                        "duration_ms":  319
                     },
                     {
                         "name":  "tb_ascon_init",
@@ -305,7 +305,7 @@
                         "checks_executed":  16,
                         "checks_passed":  16,
                         "checks_failed":  0,
-                        "duration_ms":  278
+                        "duration_ms":  303
                     },
                     {
                         "name":  "tb_ascon_ad",
@@ -318,7 +318,7 @@
                         "checks_executed":  60,
                         "checks_passed":  60,
                         "checks_failed":  0,
-                        "duration_ms":  377
+                        "duration_ms":  443
                     },
                     {
                         "name":  "tb_ascon_encrypt",
@@ -331,7 +331,7 @@
                         "checks_executed":  69,
                         "checks_passed":  69,
                         "checks_failed":  0,
-                        "duration_ms":  334
+                        "duration_ms":  373
                     },
                     {
                         "name":  "tb_ascon_decrypt",
@@ -344,7 +344,7 @@
                         "checks_executed":  73,
                         "checks_passed":  73,
                         "checks_failed":  0,
-                        "duration_ms":  432
+                        "duration_ms":  405
                     },
                     {
                         "name":  "tb_ascon_finalize",
@@ -357,7 +357,7 @@
                         "checks_executed":  55,
                         "checks_passed":  55,
                         "checks_failed":  0,
-                        "duration_ms":  386
+                        "duration_ms":  404
                     },
                     {
                         "name":  "tb_ascon_tag_verify",
@@ -370,7 +370,7 @@
                         "checks_executed":  47,
                         "checks_passed":  47,
                         "checks_failed":  0,
-                        "duration_ms":  266
+                        "duration_ms":  268
                     },
                     {
                         "name":  "tb_ascon_plaintext_guard",
@@ -383,7 +383,7 @@
                         "checks_executed":  31,
                         "checks_passed":  31,
                         "checks_failed":  0,
-                        "duration_ms":  472
+                        "duration_ms":  540
                     },
                     {
                         "name":  "tb_ascon_aead128_kat",
@@ -396,7 +396,7 @@
                         "checks_executed":  241,
                         "checks_passed":  241,
                         "checks_failed":  0,
-                        "duration_ms":  1541
+                        "duration_ms":  1602
                     },
                     {
                         "name":  "tb_nonce_manager",
@@ -409,7 +409,7 @@
                         "checks_executed":  30,
                         "checks_passed":  30,
                         "checks_failed":  0,
-                        "duration_ms":  313
+                        "duration_ms":  400
                     },
                     {
                         "name":  "tb_nonce_manager_security",
@@ -422,7 +422,7 @@
                         "checks_executed":  29,
                         "checks_passed":  29,
                         "checks_failed":  0,
-                        "duration_ms":  291
+                        "duration_ms":  281
                     },
                     {
                         "name":  "tb_key_manager",
@@ -435,7 +435,7 @@
                         "checks_executed":  31,
                         "checks_passed":  31,
                         "checks_failed":  0,
-                        "duration_ms":  416
+                        "duration_ms":  315
                     },
                     {
                         "name":  "tb_key_access_controller",
@@ -448,7 +448,7 @@
                         "checks_executed":  33,
                         "checks_passed":  33,
                         "checks_failed":  0,
-                        "duration_ms":  328
+                        "duration_ms":  317
                     },
                     {
                         "name":  "tb_secure_subsystem_integration",
@@ -461,7 +461,7 @@
                         "checks_executed":  34,
                         "checks_passed":  34,
                         "checks_failed":  0,
-                        "duration_ms":  519
+                        "duration_ms":  633
                     },
                     {
                         "name":  "tb_secure_subsystem_security",
@@ -474,7 +474,7 @@
                         "checks_executed":  23,
                         "checks_passed":  23,
                         "checks_failed":  0,
-                        "duration_ms":  930
+                        "duration_ms":  1543
                     },
                     {
                         "name":  "tb_secure_subsystem_hardening",
@@ -487,7 +487,20 @@
                         "checks_executed":  17,
                         "checks_passed":  17,
                         "checks_failed":  0,
-                        "duration_ms":  522
+                        "duration_ms":  601
+                    },
+                    {
+                        "name":  "tb_rv32i_security_interface",
+                        "suite":  "system",
+                        "category":  "integration",
+                        "status":  "PASS",
+                        "compile_exit":  0,
+                        "sim_exit":  0,
+                        "warnings":  61,
+                        "checks_executed":  17,
+                        "checks_passed":  17,
+                        "checks_failed":  0,
+                        "duration_ms":  817
                     }
                 ]
 }

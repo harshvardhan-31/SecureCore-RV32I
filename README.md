@@ -2,8 +2,8 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 23 — Audit Remediation & Automated Verification Infrastructure (Complete)**  
-> This project is actively under development. Automated regression (`scripts/run_regression.ps1`) verifies **37 / 37** testbenches (`1065 / 1065` parsed numeric checks + 4 status-only processor TBs, `0` failures) covering the baseline RV32I SoC (`21/21`), NIST SP 800-232 Ascon-AEAD128 (`9/9`, `621/621`), `nonce_manager` (`2/2`, `59/59`), `key_manager` (`31/31`), `key_access_controller` (`33/33`), and `secure_subsystem_top` (`3/3`, `74/74`). **Week 4–6 runtime security monitoring, fault recovery, and SoC MMIO wrapper RTL are NOT yet implemented.**
+> **Project Status:** **Current phase: Day 24 — RV32I Processor & Security Subsystem MMIO Integration (Complete)**  
+> This project is actively under development. Automated regression (`scripts/run_regression.ps1`) verifies **38 / 38** testbenches (`1082 / 1082` parsed numeric checks + 4 status-only processor TBs, `0` failures) covering the baseline RV32I SoC (`21/21`), NIST SP 800-232 Ascon-AEAD128 (`9/9`, `621/621`), `nonce_manager` (`2/2`, `59/59`), `key_manager` (`31/31`), `key_access_controller` (`33/33`), `secure_subsystem_top` (`3/3`, `74/74`), and the Slave 5 RV32I-to-Security MMIO integration (`tb_rv32i_security_interface`: `17/17`). **Runtime security monitoring (`security_monitor`) and fault recovery (`fault_detector`) RTL are NOT yet implemented.**
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
 - **Baseline Reference Project:** https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
@@ -137,7 +137,7 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
 - **Assertions & End-to-End SoC Tests:** Enforce hardware security invariants and run integrated bare-metal workloads.
 
 ## Current Development Status
-- **Phase:** Day 23 — Audit Remediation & Automated Verification Infrastructure (Week 4)
+- **Phase:** Day 24 — RV32I Processor and Security Subsystem Interface Integration (Week 4)
 - **Completed:**
   - Day 1: Repository initialization, directory structure, conceptual architecture, and 6-week roadmap.
   - Day 2: Baseline SoC RTL & testbench import, full 5-stage pipeline/hazard/forwarding analysis ([day2_pipeline_analysis.md](docs/day2_pipeline_analysis.md)), and security integration observations ([security_integration_observations.md](docs/security_integration_observations.md)).
@@ -162,4 +162,5 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
   - Day 21: Executed system-level security & adversarial verification on `secure_subsystem_top.sv` (`tb/security/tb_secure_subsystem_security.sv`, `23/23` pass; `801/801` across `15` Ascon/security testbenches) and fixed mid-flight privilege latching (`F-21-01`); see [day21_security_verification.md](docs/day21_security_verification.md) and [day21_system_security_verification.md](reports/day21_system_security_verification.md).
   - Day 22: Hardened `secure_subsystem_top.sv` (`F-22-01` stale `auth`/`tag` clear, `F-22-02` `sub_clear_q` wipe on `ST_ERR`/overflow) and `key_manager.sv` (`F-22-03` pending-invalidation load guard) (`tb/security/tb_secure_subsystem_hardening.sv`, `17/17` pass; `818/818` across `16` testbenches); see [day22_security_hardening.md](docs/day22_security_hardening.md) and [day22_security_hardening_report.md](reports/day22_security_hardening_report.md).
   - Day 23: Remediated Day 1–22 audit findings (`AUD-06` clean `simulation/`, `AUD-07` `128 B` quarantine note), built unified `scripts/` verification & regression framework (`37/37` TBs pass in `scripts/run_regression.ps1`), and added [verification_framework.md](docs/verification_framework.md), [requirements_verification_matrix.md](docs/requirements_verification_matrix.md), and [day23_regression_report.md](reports/day23_regression_report.md).
-- **Next (Day 24):** Illegal MMIO Access Detection and Runtime Security Monitoring (`security_monitor`).
+  - Day 24: Integrated `secure_subsystem_top` into `rv32i_soc_top` via Slave 5 (`0x2000_4000`) `security_mmio_wrapper.sv` and `bus_interconnect.sv`, verified with RV32I machine-code integration test (`tb_rv32i_security_interface`: `17/17` pass; full regression `38/38` TBs pass); see [day24_security_hardware_software_interface.md](docs/day24_security_hardware_software_interface.md) and [day24_rv32i_security_integration.md](reports/day24_rv32i_security_integration.md).
+- **Next (Day 25):** Runtime Security Monitor (`security_monitor`) for illegal MMIO, control-flow, and cryptographic anomaly detection.

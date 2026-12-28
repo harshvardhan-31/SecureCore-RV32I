@@ -369,7 +369,7 @@ module security_mmio_wrapper #(
             sub_event_clear    <= 1'b0;
 
             // Handshake completions
-            if (cmd_pending_q && sub_cmd_ready) begin
+            if (cmd_pending_q && (sub_cmd_ready || sub_cmd_done || sub_cmd_denied)) begin
                 cmd_pending_q <= 1'b0;
             end
             if (sub_cmd_denied) begin
@@ -386,20 +386,22 @@ module security_mmio_wrapper #(
                 end
             end
 
-            // Subsystem status latches
-            if (sub_alloc_nonce_valid) begin
-                alloc_nonce_latch_q        <= sub_alloc_nonce;
-                alloc_nonce_valid_sticky_q <= 1'b1;
+            // Subsystem status latches (gated by !crypto_req_pending_q && sub_busy to ignore stale ST_IDLE outputs)
+            if (!crypto_req_pending_q && sub_busy) begin
+                if (sub_alloc_nonce_valid) begin
+                    alloc_nonce_latch_q        <= sub_alloc_nonce;
+                    alloc_nonce_valid_sticky_q <= 1'b1;
+                end
+                if (sub_tag_valid) begin
+                    tag_out_latch_q    <= sub_tag_out;
+                    tag_valid_sticky_q <= 1'b1;
+                end
+                if (sub_auth_valid && tag_valid_sticky_q) begin
+                    if (sub_auth_success) auth_ok_sticky_q   <= 1'b1;
+                    if (sub_auth_failure) auth_fail_sticky_q <= 1'b1;
+                end
+                if (sub_done)  done_sticky_q <= 1'b1;
             end
-            if (sub_tag_valid) begin
-                tag_out_latch_q    <= sub_tag_out;
-                tag_valid_sticky_q <= 1'b1;
-            end
-            if (sub_auth_valid) begin
-                if (sub_auth_success) auth_ok_sticky_q   <= 1'b1;
-                if (sub_auth_failure) auth_fail_sticky_q <= 1'b1;
-            end
-            if (sub_done)  done_sticky_q <= 1'b1;
             if (sub_error || sub_sec_error) err_sticky_q <= 1'b1;
 
             // Capture 128-bit output blocks into 32-bit word FIFO (only emitted on valid encrypt or auth-verified decrypt)
@@ -417,8 +419,8 @@ module security_mmio_wrapper #(
                 end
             end
 
-            // Bus Transaction Handling (1-cycle synchronous response)
-            if (req_i) begin
+            // Bus Transaction Handling (1-cycle synchronous response; guard !ready_q against double-sampling)
+            if (req_i && !ready_q) begin
                 ready_q <= 1'b1;
                 rdata_q <= 32'h0000_0000;
 
@@ -477,9 +479,9 @@ module security_mmio_wrapper #(
                             end
                         end
 
-                        ADDR_CRYPTO_CONFIG:   if (!sub_busy) is_decrypt_q <= wdata_i[0]; else error_q <= 1'b1;
-                        ADDR_CRYPTO_AD_LEN:   if (!sub_busy) ad_len_q     <= wdata_i[15:0]; else error_q <= 1'b1;
-                        ADDR_CRYPTO_DATA_LEN: if (!sub_busy) data_len_q   <= wdata_i[15:0]; else error_q <= 1'b1;
+                        ADDR_CRYPTO_CONFIG:   if (!sub_busy && !crypto_req_pending_q) is_decrypt_q <= wdata_i[0]; else error_q <= 1'b1;
+                        ADDR_CRYPTO_AD_LEN:   if (!sub_busy && !crypto_req_pending_q) ad_len_q     <= wdata_i[15:0]; else error_q <= 1'b1;
+                        ADDR_CRYPTO_DATA_LEN: if (!sub_busy && !crypto_req_pending_q) data_len_q   <= wdata_i[15:0]; else error_q <= 1'b1;
 
                         ADDR_CRYPTO_DATA_IN: begin
                             if (!in_ready_sig) begin
@@ -519,7 +521,7 @@ module security_mmio_wrapper #(
                             end
                         end
 
-                        ADDR_KEY_ID: if (!sub_busy) key_id_q <= wdata_i[2:0]; else error_q <= 1'b1;
+                        ADDR_KEY_ID: if (!sub_busy && !crypto_req_pending_q) key_id_q <= wdata_i[2:0]; else error_q <= 1'b1;
 
                         ADDR_KEY_LOAD_CTRL: begin
                             if (wdata_i[4]) begin
