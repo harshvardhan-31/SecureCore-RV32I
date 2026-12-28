@@ -2,12 +2,13 @@
 // File: bus_interconnect.sv
 // Project: RV32I RISC-V SoC (Phase 4 — Memory Subsystem and Peripheral Integration)
 // Description: Custom single-master SoC bus interconnect.
-//              - Implements full address decoding across 5 memory-mapped slaves:
+//              - Implements full address decoding across 6 memory-mapped slaves:
 //                  Slave 0: Data Memory          (0x1000_0000 - 0x1000_FFFF)
 //                  Slave 1: UART Controller      (0x2000_0000 - 0x2000_0FFF)
 //                  Slave 2: SPI Master           (0x2000_1000 - 0x2000_1FFF)
 //                  Slave 3: Timer                (0x2000_2000 - 0x2000_2FFF)
 //                  Slave 4: Interrupt Controller (0x2000_3000 - 0x2000_3FFF)
+//                  Slave 5: Security Subsystem   (0x2000_4000 - 0x2000_4FFF)
 //              - Unmapped addresses return ready=1, error=1, rdata=0.
 //              - Strict one-hot slave request routing with response multiplexing.
 //              - Holds request routing stable during slave wait states.
@@ -78,7 +79,17 @@ module bus_interconnect (
     output logic [3:0]  s4_be_o,
     input  logic        s4_ready_i,
     input  logic [31:0] s4_rdata_i,
-    input  logic        s4_error_i
+    input  logic        s4_error_i,
+
+    // Slave 5: Security Subsystem Interface (0x2000_4000 - 0x2000_4FFF)
+    output logic        s5_req_o,
+    output logic [31:0] s5_addr_o,
+    output logic        s5_we_o,
+    output logic [31:0] s5_wdata_o,
+    output logic [3:0]  s5_be_o,
+    input  logic        s5_ready_i,
+    input  logic [31:0] s5_rdata_i,
+    input  logic        s5_error_i
 );
 
     // Common request bus broadcast (only the selected slave receives req_o = 1)
@@ -107,12 +118,18 @@ module bus_interconnect (
     assign s4_wdata_o = m_wdata_i;
     assign s4_be_o    = m_be_i;
 
+    assign s5_addr_o  = m_addr_i;
+    assign s5_we_o    = m_we_i;
+    assign s5_wdata_o = m_wdata_i;
+    assign s5_be_o    = m_be_i;
+
     // Full address decoding logic
     logic sel_dmem;
     logic sel_uart;
     logic sel_spi;
     logic sel_timer;
     logic sel_irq;
+    logic sel_sec;
 
     always_comb begin
         sel_dmem     = 1'b0;
@@ -120,6 +137,7 @@ module bus_interconnect (
         sel_spi      = 1'b0;
         sel_timer    = 1'b0;
         sel_irq      = 1'b0;
+        sel_sec      = 1'b0;
 
         if (m_req_i) begin
             // 0x1000_0000 - 0x1000_FFFF (64 KiB)
@@ -137,6 +155,9 @@ module bus_interconnect (
             // 0x2000_3000 - 0x2000_3FFF (4 KiB)
             end else if (m_addr_i[31:12] == 20'h20003) begin
                 sel_irq = 1'b1;
+            // 0x2000_4000 - 0x2000_4FFF (4 KiB)
+            end else if (m_addr_i[31:12] == 20'h20004) begin
+                sel_sec = 1'b1;
             end
         end
     end
@@ -147,6 +168,7 @@ module bus_interconnect (
     assign s2_req_o = m_req_i && sel_spi;
     assign s3_req_o = m_req_i && sel_timer;
     assign s4_req_o = m_req_i && sel_irq;
+    assign s5_req_o = m_req_i && sel_sec;
 
     // Response multiplexer
     always_comb begin
@@ -174,6 +196,10 @@ module bus_interconnect (
             m_ready_o = s4_ready_i;
             m_rdata_o = s4_rdata_i;
             m_error_o = s4_error_i;
+        end else if (sel_sec) begin
+            m_ready_o = s5_ready_i;
+            m_rdata_o = s5_rdata_i;
+            m_error_o = s5_error_i;
         end else begin
             // Unmapped address: immediate error completion with zero data
             m_ready_o = 1'b1;

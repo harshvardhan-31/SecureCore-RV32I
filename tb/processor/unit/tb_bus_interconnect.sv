@@ -67,7 +67,10 @@ module tb_bus_interconnect;
         .s3_ready_i (s3_ready), .s3_rdata_i (s3_rdata), .s3_error_i (s3_error),
 
         .s4_req_o   (s4_valid), .s4_we_o (s4_we), .s4_addr_o (s4_addr), .s4_wdata_o (s4_wdata), .s4_be_o (s4_be),
-        .s4_ready_i (s4_ready), .s4_rdata_i (s4_rdata), .s4_error_i (s4_error)
+        .s4_ready_i (s4_ready), .s4_rdata_i (s4_rdata), .s4_error_i (s4_error),
+
+        .s5_req_o   (), .s5_we_o (), .s5_addr_o (), .s5_wdata_o (), .s5_be_o (),
+        .s5_ready_i (1'b0), .s5_rdata_i (32'h0000_0000), .s5_error_i (1'b0)
     );
 
     int test_count  = 0;
