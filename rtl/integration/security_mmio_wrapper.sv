@@ -159,14 +159,19 @@ module security_mmio_wrapper #(
     logic         tag_valid_sticky_q, alloc_nonce_valid_sticky_q;
     logic [127:0] tag_out_latch_q, alloc_nonce_latch_q;
 
-    // Input 128-bit packing buffer (4 x 32-bit words -> AD or MSG)
+    // Input 128-bit packing buffer + 4-entry Input Block FIFO (overlaps CPU writes with Ascon permutation)
+    localparam int IN_FIFO_DEPTH = 4;
     logic [15:0]  ad_rem_q, msg_rem_q;
     logic [31:0]  in_words_q [0:3];
     logic [1:0]   in_word_idx_q;
-    logic [4:0]   in_blk_bytes_q;
-    logic         in_blk_is_ad_q;
-    logic         in_blk_last_q;
-    logic         in_blk_pending_q;
+    logic [127:0] in_fifo_data_q   [0:IN_FIFO_DEPTH-1];
+    logic [4:0]   in_fifo_bytes_q  [0:IN_FIFO_DEPTH-1];
+    logic         in_fifo_is_ad_q  [0:IN_FIFO_DEPTH-1];
+    logic         in_fifo_last_q   [0:IN_FIFO_DEPTH-1];
+    logic [1:0]   in_fifo_wr_ptr_q, in_fifo_rd_ptr_q;
+    logic [2:0]   in_fifo_cnt_q;
+    wire          in_fifo_empty = (in_fifo_cnt_q == 3'd0);
+    wire          in_fifo_full  = (in_fifo_cnt_q == IN_FIFO_DEPTH[2:0]);
 
     // Output 32-bit FIFO (stores up to QUARANTINE_DEPTH 128-bit blocks as 32-bit words)
     localparam int OUT_WORD_DEPTH = QUARANTINE_DEPTH * 4;
@@ -291,15 +296,15 @@ module security_mmio_wrapper #(
     assign sub_crypto_rx_nonce   = rx_nonce_q;
     assign sub_crypto_rx_tag     = rx_tag_q;
 
-    assign sub_ad_data       = {in_words_q[3], in_words_q[2], in_words_q[1], in_words_q[0]};
-    assign sub_ad_valid      = in_blk_pending_q && in_blk_is_ad_q;
-    assign sub_ad_last       = in_blk_last_q;
-    assign sub_ad_byte_count = in_blk_bytes_q;
+    assign sub_ad_data       = in_fifo_data_q[in_fifo_rd_ptr_q];
+    assign sub_ad_valid      = !in_fifo_empty && in_fifo_is_ad_q[in_fifo_rd_ptr_q];
+    assign sub_ad_last       = in_fifo_last_q[in_fifo_rd_ptr_q];
+    assign sub_ad_byte_count = in_fifo_bytes_q[in_fifo_rd_ptr_q];
 
-    assign sub_msg_in_data       = {in_words_q[3], in_words_q[2], in_words_q[1], in_words_q[0]};
-    assign sub_msg_in_valid      = in_blk_pending_q && !in_blk_is_ad_q;
-    assign sub_msg_in_last       = in_blk_last_q;
-    assign sub_msg_in_byte_count = in_blk_bytes_q;
+    assign sub_msg_in_data       = in_fifo_data_q[in_fifo_rd_ptr_q];
+    assign sub_msg_in_valid      = !in_fifo_empty && !in_fifo_is_ad_q[in_fifo_rd_ptr_q];
+    assign sub_msg_in_last       = in_fifo_last_q[in_fifo_rd_ptr_q];
+    assign sub_msg_in_byte_count = in_fifo_bytes_q[in_fifo_rd_ptr_q];
 
     assign sub_msg_out_ready = out_fifo_has_room;
 
@@ -307,7 +312,10 @@ module security_mmio_wrapper #(
     // Sequential Control, Streaming Packing, Output FIFO & Bus Handler
     // ------------------------------------------------------------------------
     wire [11:0] reg_offset = {addr_i[11:2], 2'b00};
-    wire        in_ready_sig = !in_blk_pending_q && ((ad_rem_q != 16'd0) || (msg_rem_q != 16'd0));
+    wire        in_ready_sig = !in_fifo_full && ((ad_rem_q != 16'd0) || (msg_rem_q != 16'd0));
+    wire        in_fifo_pop  = !in_fifo_empty &&
+                               ((in_fifo_is_ad_q[in_fifo_rd_ptr_q] && sub_ad_ready) ||
+                                (!in_fifo_is_ad_q[in_fifo_rd_ptr_q] && sub_msg_in_ready));
 
     integer idx;
     always_ff @(posedge clk_i) begin
@@ -346,11 +354,16 @@ module security_mmio_wrapper #(
             ad_rem_q                   <= 16'd0;
             msg_rem_q                  <= 16'd0;
             in_word_idx_q              <= 2'd0;
-            in_blk_bytes_q             <= 5'd0;
-            in_blk_is_ad_q             <= 1'b0;
-            in_blk_last_q              <= 1'b0;
-            in_blk_pending_q           <= 1'b0;
+            in_fifo_wr_ptr_q           <= 2'd0;
+            in_fifo_rd_ptr_q           <= 2'd0;
+            in_fifo_cnt_q              <= 3'd0;
             for (idx = 0; idx < 4; idx = idx + 1) in_words_q[idx] <= 32'h0;
+            for (idx = 0; idx < IN_FIFO_DEPTH; idx = idx + 1) begin
+                in_fifo_data_q[idx]  <= 128'h0;
+                in_fifo_bytes_q[idx] <= 5'd0;
+                in_fifo_is_ad_q[idx] <= 1'b0;
+                in_fifo_last_q[idx]  <= 1'b0;
+            end
 
             out_wr_ptr_q               <= 6'd0;
             out_rd_ptr_q               <= 6'd0;
@@ -380,10 +393,9 @@ module security_mmio_wrapper #(
                 crypto_req_pending_q <= 1'b0;
             end
 
-            if (in_blk_pending_q) begin
-                if ((in_blk_is_ad_q && sub_ad_ready) || (!in_blk_is_ad_q && sub_msg_in_ready)) begin
-                    in_blk_pending_q <= 1'b0;
-                end
+            if (in_fifo_pop) begin
+                in_fifo_rd_ptr_q <= in_fifo_rd_ptr_q + 2'd1;
+                in_fifo_cnt_q    <= in_fifo_cnt_q - 3'd1;
             end
 
             // Subsystem status latches (gated by !crypto_req_pending_q && sub_busy to ignore stale ST_IDLE outputs)
@@ -436,7 +448,9 @@ module security_mmio_wrapper #(
                                 ad_rem_q                   <= 16'd0;
                                 msg_rem_q                  <= 16'd0;
                                 in_word_idx_q              <= 2'd0;
-                                in_blk_pending_q           <= 1'b0;
+                                in_fifo_wr_ptr_q           <= 2'd0;
+                                in_fifo_rd_ptr_q           <= 2'd0;
+                                in_fifo_cnt_q              <= 3'd0;
                                 out_wr_ptr_q               <= 6'd0;
                                 out_rd_ptr_q               <= 6'd0;
                                 out_word_cnt_q             <= 6'd0;
@@ -471,7 +485,9 @@ module security_mmio_wrapper #(
                                     ad_rem_q                   <= ad_len_q;
                                     msg_rem_q                  <= data_len_q;
                                     in_word_idx_q              <= 2'd0;
-                                    in_blk_pending_q           <= 1'b0;
+                                    in_fifo_wr_ptr_q           <= 2'd0;
+                                    in_fifo_rd_ptr_q           <= 2'd0;
+                                    in_fifo_cnt_q              <= 3'd0;
                                     out_wr_ptr_q               <= 6'd0;
                                     out_rd_ptr_q               <= 6'd0;
                                     out_word_cnt_q             <= 6'd0;
@@ -489,32 +505,42 @@ module security_mmio_wrapper #(
                             end else if (ad_rem_q != 16'd0) begin
                                 logic [15:0] cur_blk_total;
                                 logic [1:0]  last_word_idx;
+                                logic [127:0] next_blk_data;
                                 in_words_q[in_word_idx_q] <= wdata_i;
                                 cur_blk_total = (ad_rem_q > 16'd16) ? 16'd16 : ad_rem_q;
                                 last_word_idx = (cur_blk_total[4:0] - 5'd1) >> 2;
                                 if (in_word_idx_q == last_word_idx) begin
-                                    in_blk_is_ad_q   <= 1'b1;
-                                    in_blk_bytes_q   <= cur_blk_total[4:0];
-                                    in_blk_last_q    <= (ad_rem_q <= 16'd16);
-                                    in_blk_pending_q <= 1'b1;
-                                    ad_rem_q         <= ad_rem_q - cur_blk_total;
-                                    in_word_idx_q    <= 2'd0;
+                                    next_blk_data = {in_words_q[3], in_words_q[2], in_words_q[1], in_words_q[0]};
+                                    next_blk_data[in_word_idx_q*32 +: 32] = wdata_i;
+                                    in_fifo_data_q[in_fifo_wr_ptr_q]  <= next_blk_data;
+                                    in_fifo_bytes_q[in_fifo_wr_ptr_q] <= cur_blk_total[4:0];
+                                    in_fifo_is_ad_q[in_fifo_wr_ptr_q] <= 1'b1;
+                                    in_fifo_last_q[in_fifo_wr_ptr_q]  <= (ad_rem_q <= 16'd16);
+                                    in_fifo_wr_ptr_q                  <= in_fifo_wr_ptr_q + 2'd1;
+                                    in_fifo_cnt_q                     <= in_fifo_pop ? in_fifo_cnt_q : (in_fifo_cnt_q + 3'd1);
+                                    ad_rem_q                          <= ad_rem_q - cur_blk_total;
+                                    in_word_idx_q                     <= 2'd0;
                                 end else begin
                                     in_word_idx_q <= in_word_idx_q + 2'd1;
                                 end
                             end else begin
                                 logic [15:0] cur_blk_total;
                                 logic [1:0]  last_word_idx;
+                                logic [127:0] next_blk_data;
                                 in_words_q[in_word_idx_q] <= wdata_i;
                                 cur_blk_total = (msg_rem_q > 16'd16) ? 16'd16 : msg_rem_q;
                                 last_word_idx = (cur_blk_total[4:0] - 5'd1) >> 2;
                                 if (in_word_idx_q == last_word_idx) begin
-                                    in_blk_is_ad_q   <= 1'b0;
-                                    in_blk_bytes_q   <= cur_blk_total[4:0];
-                                    in_blk_last_q    <= (msg_rem_q <= 16'd16);
-                                    in_blk_pending_q <= 1'b1;
-                                    msg_rem_q        <= msg_rem_q - cur_blk_total;
-                                    in_word_idx_q    <= 2'd0;
+                                    next_blk_data = {in_words_q[3], in_words_q[2], in_words_q[1], in_words_q[0]};
+                                    next_blk_data[in_word_idx_q*32 +: 32] = wdata_i;
+                                    in_fifo_data_q[in_fifo_wr_ptr_q]  <= next_blk_data;
+                                    in_fifo_bytes_q[in_fifo_wr_ptr_q] <= cur_blk_total[4:0];
+                                    in_fifo_is_ad_q[in_fifo_wr_ptr_q] <= 1'b0;
+                                    in_fifo_last_q[in_fifo_wr_ptr_q]  <= (msg_rem_q <= 16'd16);
+                                    in_fifo_wr_ptr_q                  <= in_fifo_wr_ptr_q + 2'd1;
+                                    in_fifo_cnt_q                     <= in_fifo_pop ? in_fifo_cnt_q : (in_fifo_cnt_q + 3'd1);
+                                    msg_rem_q                         <= msg_rem_q - cur_blk_total;
+                                    in_word_idx_q                     <= 2'd0;
                                 end else begin
                                     in_word_idx_q <= in_word_idx_q + 2'd1;
                                 end
