@@ -42,8 +42,8 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 - [x] **Day 23:** Audit remediation (`AUD-06`, `AUD-07`) & automated verification infrastructure (`scripts/run_regression.ps1`, `37/37` TBs pass, `docs/verification_framework.md`, `docs/requirements_verification_matrix.md`).
 - [x] **Day 24:** RV32I processor & security subsystem MMIO integration (`bus_interconnect.sv` Slave 5 `0x2000_4000`, `security_mmio_wrapper.sv`, `rv32i_soc_top.sv`, `tb_rv32i_security_interface.sv`: `17/17` pass; full regression `38/38` TBs pass).
 - [x] **Day 25:** End-to-end hardware–software validation of RV32I security subsystem (NIST SP 800-232 KAT #545, tamper/nonce/AD/CT rejection, 32B round-trip, mid-op reset, inline invariants; `tb_day25_end_to_end_security.sv`: `21/21` pass; full regression `39/39` TBs pass).
-- [ ] **Day 26:** Design alert severity classification, sticky security status registers, and interrupt/trap signaling to the RV32I core.
-- [ ] **Day 27:** Write attack-simulation testbenches (simulating illegal MMIO probes, nonce-reuse attacks, and control-flow corruption).
+- [x] **Day 26:** System-level performance characterization & optimization (`tb_day26_system_performance.sv`: `6/6` pass; 4-entry input FIFO in `security_mmio_wrapper.sv` reduced 64B/128B encrypt accel latency by `16` cycles; full regression `40/40` TBs pass).
+- [ ] **Day 27:** Implement runtime security monitor (`security_monitor`) for illegal MMIO access, control-flow, cryptographic anomaly detection, and attack-simulation testbenches.
 - [ ] **Day 28:** Week 4 milestone: verify runtime detection latency and false-positive-free normal execution.
 
 ---

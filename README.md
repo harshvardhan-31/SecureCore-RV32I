@@ -2,8 +2,8 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 25 — End-to-End Hardware–Software Validation (Complete)**  
-> This project is actively under development. Automated regression (`scripts/run_regression.ps1`) verifies **39 / 39** testbenches (`1103 / 1103` parsed numeric checks + 4 status-only processor TBs, `0` failures) covering the baseline RV32I SoC (`21/21`), NIST SP 800-232 Ascon-AEAD128 (`9/9`, `621/621`), `nonce_manager` (`2/2`, `59/59`), `key_manager` (`31/31`), `key_access_controller` (`33/33`), `secure_subsystem_top` (`3/3`, `74/74`), and RV32I-to-Security Slave 5 end-to-end validation (`tb_rv32i_security_interface`: `17/17`, `tb_day25_end_to_end_security`: `21/21`). **Runtime security monitoring (`security_monitor`) and fault recovery (`fault_detector`) RTL are NOT yet implemented.**
+> **Project Status:** **Current phase: Day 26 — System-Level Performance Characterization & Optimization (Complete)**  
+> This project is actively under development. Automated regression (`scripts/run_regression.ps1`) verifies **40 / 40** testbenches (`1109 / 1109` parsed numeric checks + 4 status-only processor TBs, `0` failures) covering the baseline RV32I SoC (`21/21`), NIST SP 800-232 Ascon-AEAD128 (`9/9`, `621/621`), `nonce_manager` (`2/2`, `59/59`), `key_manager` (`31/31`), `key_access_controller` (`33/33`), `secure_subsystem_top` (`3/3`, `74/74`), RV32I-to-Security Slave 5 end-to-end validation (`tb_rv32i_security_interface`: `17/17`, `tb_day25_end_to_end_security`: `21/21`), and system performance benchmarks (`tb_day26_system_performance`: `6/6`). **Runtime security monitoring (`security_monitor`) and fault recovery (`fault_detector`) RTL are NOT yet implemented.**
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
 - **Baseline Reference Project:** https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
@@ -137,7 +137,7 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
 - **Assertions & End-to-End SoC Tests:** Enforce hardware security invariants and run integrated bare-metal workloads.
 
 ## Current Development Status
-- **Phase:** Day 25 — End-to-End Hardware–Software Validation (Week 4)
+- **Phase:** Day 26 — System-Level Performance Characterization & Optimization (Week 4)
 - **Completed:**
   - Day 1: Repository initialization, directory structure, conceptual architecture, and 6-week roadmap.
   - Day 2: Baseline SoC RTL & testbench import, full 5-stage pipeline/hazard/forwarding analysis ([day2_pipeline_analysis.md](docs/day2_pipeline_analysis.md)), and security integration observations ([security_integration_observations.md](docs/security_integration_observations.md)).
@@ -164,4 +164,5 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
   - Day 23: Remediated Day 1–22 audit findings (`AUD-06` clean `simulation/`, `AUD-07` `128 B` quarantine note), built unified `scripts/` verification & regression framework (`37/37` TBs pass in `scripts/run_regression.ps1`), and added [verification_framework.md](docs/verification_framework.md), [requirements_verification_matrix.md](docs/requirements_verification_matrix.md), and [day23_regression_report.md](reports/day23_regression_report.md).
   - Day 24: Integrated `secure_subsystem_top` into `rv32i_soc_top` via Slave 5 (`0x2000_4000`) `security_mmio_wrapper.sv` and `bus_interconnect.sv`, verified with RV32I machine-code integration test (`tb_rv32i_security_interface`: `17/17` pass; full regression `38/38` TBs pass); see [day24_security_hardware_software_interface.md](docs/day24_security_hardware_software_interface.md) and [day24_rv32i_security_integration.md](reports/day24_rv32i_security_integration.md).
   - Day 25: Completed end-to-end HW/SW validation of RV32I + Slave 5 security subsystem against NIST SP 800-232 KAT #545, tamper rejection (CT/AD/nonce), 32B multi-block round-trip, mid-op reset/recovery, and inline invariants (`tb_day25_end_to_end_security`: `21/21` pass; full regression `39/39` TBs pass); see [day25_end_to_end_integration_verification.md](docs/day25_end_to_end_integration_verification.md) and [day25_end_to_end_hardware_software_validation.md](reports/day25_end_to_end_hardware_software_validation.md).
-- **Next (Day 26):** Runtime Security Monitor (`security_monitor`) for illegal MMIO, control-flow, and cryptographic anomaly detection.
+  - Day 26: Characterized RV32I + Ascon-AEAD128 system latency across 9 benchmarks (`tb_day26_system_performance`: `6/6` pass), implemented a 4-entry input block FIFO in `security_mmio_wrapper.sv` (-16 cycles on 64B/128B encrypt), and verified `40/40` TBs (`1109/1109` checks); see [day26_performance_benchmarking.md](docs/day26_performance_benchmarking.md) and [day26_performance_optimization_report.md](reports/day26_performance_optimization_report.md).
+- **Next (Day 27):** Runtime Security Monitor (`security_monitor`) and attack-simulation testbenches.
