@@ -487,6 +487,26 @@
         "rtl/integration/rv32i_soc_top.sv"
       ],
       "timeout_sec": 60
+    },
+    {
+      "name": "tb_day27_fault_injection",
+      "category": "adversarial",
+      "suite": "security",
+      "tb": "tb/security/tb_day27_fault_injection.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/riscv_core/*.sv",
+        "rtl/memory/*.sv",
+        "rtl/bus/bus_interconnect.sv",
+        "rtl/peripherals/*.sv",
+        "rtl/ascon/*.sv",
+        "rtl/nonce_manager/nonce_manager.sv",
+        "rtl/key_manager/*.sv",
+        "rtl/integration/secure_subsystem_top.sv",
+        "rtl/integration/security_mmio_wrapper.sv",
+        "rtl/integration/rv32i_soc_top.sv"
+      ],
+      "timeout_sec": 60
     }
   ]
 }
