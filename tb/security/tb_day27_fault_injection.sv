@@ -302,8 +302,10 @@ module tb_day27_fault_injection;
         emit(rv_addi(R_T0, 5'd0, 16)); emit(rv_sw(R_T0, R_SEC, 12'h01C));
         emit(rv_sw(R_T0, R_SEC, 12'h020));
         emit(rv_addi(R_T0, 5'd0, 1));  emit(rv_sw(R_T0, R_SEC, 12'h010)); // START
-        // Busy-state write probe right after START -> err
+        // Busy-state write probes right after START -> 2x err (CRYPTO_CONFIG + SOFT_RST while busy)
         emit(rv_sw(R_T0, R_SEC, 12'h018));
+        emit(rv_addi(R_T0, 5'd0, 5));
+        emit(rv_sw(R_T0, R_SEC, 12'h000)); // SOFT_RST while busy -> err, must not abort/corrupt active op!
         emit_poll_mask(R_SEC, 12'h014, R_T0, 32);
         emit_li(R_T0, 32'h3332_3130); emit(rv_sw(R_T0, R_SEC, 12'h024));
         emit_li(R_T0, 32'h3736_3534); emit(rv_sw(R_T0, R_SEC, 12'h024));
@@ -339,7 +341,7 @@ module tb_day27_fault_injection;
 
         rst_n = 1'b1;
         wait_done_reg(5000);
-        check_cond("FI-05: All 6 interface/busy/quarantine faults triggered s5_error", s5_err_cnt == 6);
+        check_cond("FI-05: All 7 interface/busy/soft-rst/quarantine faults triggered s5_error", s5_err_cnt == 7);
         check_eq32("FI-05: Key readback returned 0", dmem_word(16'h010 >> 2), 32'h0);
         check_cond("FI-06: Corrupted tag detected (AUTH_FAIL=1, AUTH_OK=0)",
                    (dmem_word(16'h018 >> 2) & 32'h0000_008C) == 32'h0000_000C);
@@ -347,9 +349,30 @@ module tb_day27_fault_injection;
                    ((dmem_word(16'h020 >> 2) & 32'h0000_008C) == 32'h0000_0084) &&
                    (dmem_word(16'h024 >> 2) == 32'h2322_2120));
 
+        // FI-04: Mid-decrypt reset before auth completes -> no PT release
+        rst_n = 1'b0;
+        repeat (5) @(posedge clk);
+        clear_imem();
+        emit_li(R_SEC, SEC_BASE);
+        emit_provision_key0();
+        emit(rv_addi(R_T0, 5'd0, 1));  emit(rv_sw(R_T0, R_SEC, 12'h018));
+        emit(rv_addi(R_T0, 5'd0, 16)); emit(rv_sw(R_T0, R_SEC, 12'h01C));
+        emit(rv_sw(R_T0, R_SEC, 12'h020));
+        emit(rv_addi(R_T0, 5'd0, 1));  emit(rv_sw(R_T0, R_SEC, 12'h010));
+        emit(rv_jal(5'd0, 0));
+
+        rst_n = 1'b1;
+        repeat (60) @(posedge clk); // Mid-decrypt before auth
+        rst_n = 1'b0;
+        repeat (4) @(posedge clk);
+        check_cond("FI-04: Mid-decrypt reset clears auth_ok, OUT_VALID, and out_word_cnt",
+                   !dut.u_security_mmio.auth_ok_sticky_q && dut.u_security_mmio.out_fifo_empty);
+
         // --------------------------------------------------------------------
         // FI-07a: Controlled Illegal FSM State Injection (secure_subsystem_top.fsm_q = 4'd15)
         // --------------------------------------------------------------------
+        rst_n = 1'b1;
+        repeat (3) @(posedge clk);
         @(posedge clk);
         force dut.u_security_mmio.u_secure_subsystem.fsm_q = 4'd15;
         @(posedge clk);

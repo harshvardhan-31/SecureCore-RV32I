@@ -444,22 +444,29 @@ module security_mmio_wrapper #(
                             if (wdata_i[1]) priv_drop_q  <= 1'b1;
                             if (wdata_i[3]) lock_admin_q <= 1'b1;
                             if (wdata_i[2]) begin
-                                // Soft reset of wrapper streaming/sticky status
-                                ad_rem_q                   <= 16'd0;
-                                msg_rem_q                  <= 16'd0;
-                                in_word_idx_q              <= 2'd0;
-                                in_fifo_wr_ptr_q           <= 2'd0;
-                                in_fifo_rd_ptr_q           <= 2'd0;
-                                in_fifo_cnt_q              <= 3'd0;
-                                out_wr_ptr_q               <= 6'd0;
-                                out_rd_ptr_q               <= 6'd0;
-                                out_word_cnt_q             <= 6'd0;
-                                done_sticky_q              <= 1'b0;
-                                auth_ok_sticky_q           <= 1'b0;
-                                auth_fail_sticky_q         <= 1'b0;
-                                err_sticky_q               <= 1'b0;
-                                tag_valid_sticky_q         <= 1'b0;
-                                alloc_nonce_valid_sticky_q <= 1'b0;
+                                if (sub_busy || crypto_req_pending_q) begin
+                                    // Reject wrapper soft-reset while accelerator is active to prevent desync
+                                    error_q <= 1'b1;
+                                end else begin
+                                    // Soft reset of wrapper streaming/sticky status & abort any partial key load
+                                    ad_rem_q                   <= 16'd0;
+                                    msg_rem_q                  <= 16'd0;
+                                    in_word_idx_q              <= 2'd0;
+                                    in_fifo_wr_ptr_q           <= 2'd0;
+                                    in_fifo_rd_ptr_q           <= 2'd0;
+                                    in_fifo_cnt_q              <= 3'd0;
+                                    out_wr_ptr_q               <= 6'd0;
+                                    out_rd_ptr_q               <= 6'd0;
+                                    out_word_cnt_q             <= 6'd0;
+                                    done_sticky_q              <= 1'b0;
+                                    auth_ok_sticky_q           <= 1'b0;
+                                    auth_fail_sticky_q         <= 1'b0;
+                                    err_sticky_q               <= 1'b0;
+                                    tag_valid_sticky_q         <= 1'b0;
+                                    alloc_nonce_valid_sticky_q <= 1'b0;
+                                    prov_word_cnt_q            <= 2'd0;
+                                    sub_key_load_abort         <= 1'b1;
+                                end
                             end
                         end
 
