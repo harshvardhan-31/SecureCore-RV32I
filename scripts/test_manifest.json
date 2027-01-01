@@ -507,6 +507,27 @@
         "rtl/integration/rv32i_soc_top.sv"
       ],
       "timeout_sec": 60
+    },
+    {
+      "name": "tb_day28_formal_sim_crossval",
+      "category": "integration",
+      "suite": "system",
+      "tb": "tb/integration/tb_day28_formal_sim_crossval.sv",
+      "include_dirs": [],
+      "sources": [
+        "rtl/bus/bus_interconnect.sv",
+        "rtl/ascon/*.sv",
+        "rtl/nonce_manager/nonce_manager.sv",
+        "rtl/key_manager/*.sv",
+        "rtl/integration/secure_subsystem_top.sv",
+        "rtl/integration/security_mmio_wrapper.sv",
+        "formal/properties/processor_properties.sv",
+        "formal/properties/security_properties.sv",
+        "formal/properties/cryptographic_safety_properties.sv",
+        "formal/harnesses/rv32i_bus_formal_harness.sv",
+        "formal/harnesses/security_interface_formal_harness.sv"
+      ],
+      "timeout_sec": 60
     }
   ]
 }
