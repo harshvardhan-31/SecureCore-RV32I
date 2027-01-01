@@ -1,0 +1,23 @@
+[tasks]
+bmc
+prove
+
+[options]
+bmc: mode bmc
+bmc: depth 40
+prove: mode prove
+prove: depth 20
+
+[engines]
+smtbmc boolector
+
+[script]
+read -formal -sv rtl/bus/bus_interconnect.sv
+read -formal -sv formal/properties/processor_properties.sv
+read -formal -sv formal/harnesses/rv32i_bus_formal_harness.sv
+prep -top rv32i_bus_formal_harness
+
+[files]
+rtl/bus/bus_interconnect.sv
+formal/properties/processor_properties.sv
+formal/harnesses/rv32i_bus_formal_harness.sv

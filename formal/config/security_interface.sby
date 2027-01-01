@@ -1,0 +1,55 @@
+[tasks]
+bmc
+prove
+
+[options]
+bmc: mode bmc
+bmc: depth 50
+prove: mode prove
+prove: depth 25
+
+[engines]
+smtbmc boolector
+
+[script]
+read -formal -sv rtl/ascon/ascon_state.sv
+read -formal -sv rtl/ascon/ascon_round.sv
+read -formal -sv rtl/ascon/ascon_permutation.sv
+read -formal -sv rtl/ascon/ascon_init.sv
+read -formal -sv rtl/ascon/ascon_ad.sv
+read -formal -sv rtl/ascon/ascon_encrypt.sv
+read -formal -sv rtl/ascon/ascon_decrypt.sv
+read -formal -sv rtl/ascon/ascon_finalize.sv
+read -formal -sv rtl/ascon/ascon_tag_verify.sv
+read -formal -sv rtl/ascon/ascon_plaintext_guard.sv
+read -formal -sv rtl/ascon/ascon_auth_controller.sv
+read -formal -sv rtl/nonce_manager/nonce_manager.sv
+read -formal -sv rtl/key_manager/key_manager.sv
+read -formal -sv rtl/key_manager/key_access_controller.sv
+read -formal -sv rtl/integration/secure_subsystem_top.sv
+read -formal -sv rtl/integration/security_mmio_wrapper.sv
+read -formal -sv formal/properties/security_properties.sv
+read -formal -sv formal/properties/cryptographic_safety_properties.sv
+read -formal -sv formal/harnesses/security_interface_formal_harness.sv
+prep -top security_interface_formal_harness
+
+[files]
+rtl/ascon/ascon_state.sv
+rtl/ascon/ascon_round.sv
+rtl/ascon/ascon_permutation.sv
+rtl/ascon/ascon_init.sv
+rtl/ascon/ascon_ad.sv
+rtl/ascon/ascon_encrypt.sv
+rtl/ascon/ascon_decrypt.sv
+rtl/ascon/ascon_finalize.sv
+rtl/ascon/ascon_tag_verify.sv
+rtl/ascon/ascon_plaintext_guard.sv
+rtl/ascon/ascon_auth_controller.sv
+rtl/nonce_manager/nonce_manager.sv
+rtl/key_manager/key_manager.sv
+rtl/key_manager/key_access_controller.sv
+rtl/integration/secure_subsystem_top.sv
+rtl/integration/security_mmio_wrapper.sv
+formal/properties/security_properties.sv
+formal/properties/cryptographic_safety_properties.sv
+formal/harnesses/security_interface_formal_harness.sv
