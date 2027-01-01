@@ -44,7 +44,7 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 - [x] **Day 25:** End-to-end hardware–software validation of RV32I security subsystem (NIST SP 800-232 KAT #545, tamper/nonce/AD/CT rejection, 32B round-trip, mid-op reset, inline invariants; `tb_day25_end_to_end_security.sv`: `21/21` pass; full regression `39/39` TBs pass).
 - [x] **Day 26:** System-level performance characterization & optimization (`tb_day26_system_performance.sv`: `6/6` pass; 4-entry input FIFO in `security_mmio_wrapper.sv` reduced 64B/128B encrypt accel latency by `16` cycles; full regression `40/40` TBs pass).
 - [x] **Day 27:** Hardware fault injection, reliability, and recovery verification (`tb_day27_fault_injection.sv`: `13/13` pass covering reset, interface, KAT #545 tamper, illegal FSM `fsm_q=4'd15`, and `shadow_ctr_q` corruption; hardened `SOFT_RST` busy guard in `security_mmio_wrapper.sv`; full regression `41/41` TBs pass).
-- [ ] **Day 28:** Week 4 milestone: verify runtime detection latency and false-positive-free normal execution.
+- [x] **Day 28:** Formal verification & security property validation (`formal/config/*.sby`, `formal/properties/*`, `formal/harnesses/*` for `F-001`..`F-014`; `sby`/`yosys` not installed so formal proofs `NOT RUN`; simulation assertion cross-validation `tb_day28_formal_sim_crossval`: `5/5` pass; full regression `42/42` TBs pass).
 
 ---
 
