@@ -74,13 +74,26 @@ module fault_scoreboard;
                  inj_cyc, dur_cyc, detected, contained, recovered, res_str(res), notes);
     endtask
 
+    function automatic string cat_str_idx(input int idx);
+        case (idx)
+            0: return "Nonce manager";
+            1: return "Key manager";
+            2: return "Authorization";
+            3: return "Crypto control";
+            4: return "Security monitor";
+            5: return "Recovery controller";
+            6: return "Processor/bus";
+            default: return "Unknown";
+        endcase
+    endfunction
+
     task automatic print_summary();
         $display("=================================================================");
         $display("Day 29 Fault Injection Scoreboard Summary");
         $display("-----------------------------------------------------------------");
         for (int i = 0; i < 7; i++) begin
             $display("  %-20s | Total=%2d Pass=%2d Fail=%2d Undet=%2d Inconc=%2d NotSup=%2d",
-                     cat_str(fault_cat_e'(i)), cat_total[i], cat_pass[i], cat_fail[i],
+                     cat_str_idx(i), cat_total[i], cat_pass[i], cat_fail[i],
                      cat_undetected[i], cat_inconc[i], cat_notsup[i]);
         end
         $display("=================================================================");
