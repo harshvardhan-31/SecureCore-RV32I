@@ -49,7 +49,7 @@ This roadmap covers all 42 days across six structured engineering phases. Only c
 ---
 
 ## Week 5: Fault Detection, Recovery, Assertions, and Verification
-- [ ] **Day 29:** Design Fault Detection & Recovery Controller (`fault_detector`) covering FSM illegal-state detection and redundant/parity checks.
+- [x] **Day 29:** Reusable fault-injection environment & hardware security fault analysis (`tb/fault_injection/`, `tb_fault_injection_top`: `10/10` harness checks, VCD `sim_out/day29_fault_injection.vcd`; honest `UNDETECTED` findings `FI-002`/`FI-006` and `NOT_SUPPORTED` `FI-009`/`FI-010` documented for Day 30; full regression `43/43` TBs pass).
 - [ ] **Day 30:** Implement autonomous hardware countermeasures: crypto halt, immediate key/state zeroization, and safe core stall/trap/reset.
 - [ ] **Day 31:** Implement fault-injection testbenches (`tb/security/`) injecting bit-flips and state corruptions during active Ascon encryption.
 - [ ] **Day 32:** Write protocol, pipeline, and security invariant assertions in `assertions/` (e.g., no key leakage, no nonce reuse, zeroize-on-fault).

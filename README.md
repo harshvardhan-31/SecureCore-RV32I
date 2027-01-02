@@ -2,8 +2,8 @@
 
 **Design and Verification of an Attack-Aware Self-Protecting RV32I RISC-V Processor with Cryptographic Acceleration, Intelligent Nonce Management and Runtime Security Verification.**
 
-> **Project Status:** **Current phase: Day 28 — Formal Verification & Security Property Validation (Complete)**  
-> This project is actively under development. Automated regression (`scripts/run_regression.ps1`) verifies **42 / 42** testbenches (`1127 / 1127` parsed numeric checks + 4 status-only processor TBs, `0` failures) covering the baseline RV32I SoC (`21/21`), NIST SP 800-232 Ascon-AEAD128 (`9/9`, `621/621`), `nonce_manager` (`2/2`, `59/59`), `key_manager` (`31/31`), `key_access_controller` (`33/33`), `secure_subsystem_top` (`3/3`, `74/74`), RV32I-to-Security Slave 5 validation (`tb_rv32i_security_interface`: `17/17`, `tb_day25_end_to_end_security`: `21/21`), system performance (`tb_day26_system_performance`: `6/6`), fault injection (`tb_day27_fault_injection`: `13/13`), and formal assertion cross-validation (`tb_day28_formal_sim_crossval`: `5/5`). **SymbiYosys (`sby`/`yosys`) formal proofs are NOT RUN locally (tools absent); `security_monitor` and `fault_detector` RTL are NOT yet implemented.**
+> **Project Status:** **Current phase: Day 29 — Fault Injection Environment & Hardware Security Fault Analysis (Complete)**  
+> This project is actively under development. Automated regression (`scripts/run_regression.ps1`) verifies **43 / 43** testbenches (`1137 / 1137` parsed numeric checks + 4 status-only processor TBs, `0` failures) including the reusable `tb/fault_injection/` environment (`tb_fault_injection_top`: `10/10` harness checks, `0` monitor violations). **Day 30 redundant fault-detection RTL (`security_monitor` / `fault_detector`) is NOT yet implemented.**
 
 - **Repository:** https://github.com/harshvardhan-31/SecureCore-RV32I
 - **Baseline Reference Project:** https://github.com/harshvardhan-31/RV32I-RISC-V-SoC-Design-and-Verification
@@ -137,7 +137,7 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
 - **Assertions & End-to-End SoC Tests:** Enforce hardware security invariants and run integrated bare-metal workloads.
 
 ## Current Development Status
-- **Phase:** Day 28 — Formal Verification and Security Property Validation (Week 4)
+- **Phase:** Day 29 — Fault Injection Environment and Hardware Security Fault Analysis (Week 5)
 - **Completed:**
   - Day 1: Repository initialization, directory structure, conceptual architecture, and 6-week roadmap.
   - Day 2: Baseline SoC RTL & testbench import, full 5-stage pipeline/hazard/forwarding analysis ([day2_pipeline_analysis.md](docs/day2_pipeline_analysis.md)), and security integration observations ([security_integration_observations.md](docs/security_integration_observations.md)).
@@ -167,4 +167,5 @@ Full daily breakdown: [six_week_roadmap.md](docs/six_week_roadmap.md).
   - Day 26: Characterized RV32I + Ascon-AEAD128 system latency across 9 benchmarks (`tb_day26_system_performance`: `6/6` pass), implemented a 4-entry input block FIFO in `security_mmio_wrapper.sv` (-16 cycles on 64B/128B encrypt), and verified `40/40` TBs (`1109/1109` checks); see [day26_performance_benchmarking.md](docs/day26_performance_benchmarking.md) and [day26_performance_optimization_report.md](reports/day26_performance_optimization_report.md).
   - Day 27: Executed deterministic RTL fault injection across reset, interface, KAT #545 tamper, illegal FSM state, and `shadow_ctr_q` corruption (`tb_day27_fault_injection`: `13/13` pass), hardened `SOFT_RST` busy guard in `security_mmio_wrapper.sv`, and verified `41/41` TBs (`1122/1122` checks); see [day27_hardware_reliability_analysis.md](docs/day27_hardware_reliability_analysis.md) and [day27_fault_injection_verification.md](reports/day27_fault_injection_verification.md).
   - Day 28: Created SymbiYosys formal configs (`formal/config/*.sby`), harnesses, and 14 safety/security properties (`F-001`–`F-014`); `sby`/`yosys` not installed (`NOT RUN` for formal proofs), while simulation assertion cross-validation (`tb_day28_formal_sim_crossval`: `5/5` pass) and full regression (`42/42` TBs, `1127/1127` checks) passed; see [day28_security_property_specification.md](docs/day28_security_property_specification.md) and [day28_formal_verification_report.md](reports/day28_formal_verification_report.md).
-- **Next (Day 29):** Fault Detection & Recovery Controller (`fault_detector`) & Runtime Security Monitor (`security_monitor`).
+  - Day 29: Built reusable `tb/fault_injection/` environment (`fault_injector`, `fault_monitor`, `fault_scoreboard`, `tb_fault_injection_top`), ran `FI-001`–`FI-010` with VCD capture, documented undetected gaps (`FI-002`, `FI-006`) for Day 30, and verified `43/43` TBs (`1137/1137` checks); see [day29_fault_injection_architecture.md](docs/day29_fault_injection_architecture.md) and [day29_fault_injection_verification.md](reports/day29_fault_injection_verification.md).
+- **Next (Day 30):** Redundant Checking and Selected Fault-Detection RTL (`fault_detector` / `security_monitor`).
