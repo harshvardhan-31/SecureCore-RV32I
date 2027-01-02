@@ -528,6 +528,29 @@
         "formal/harnesses/security_interface_formal_harness.sv"
       ],
       "timeout_sec": 60
+    },
+    {
+      "name": "tb_fault_injection_top",
+      "category": "adversarial",
+      "suite": "security",
+      "tb": "tb/fault_injection/tb_fault_injection_top.sv",
+      "include_dirs": ["tb/fault_injection"],
+      "sources": [
+        "rtl/riscv_core/*.sv",
+        "rtl/memory/*.sv",
+        "rtl/bus/bus_interconnect.sv",
+        "rtl/peripherals/*.sv",
+        "rtl/ascon/*.sv",
+        "rtl/nonce_manager/nonce_manager.sv",
+        "rtl/key_manager/*.sv",
+        "rtl/integration/secure_subsystem_top.sv",
+        "rtl/integration/security_mmio_wrapper.sv",
+        "rtl/integration/rv32i_soc_top.sv",
+        "tb/fault_injection/fault_injector.sv",
+        "tb/fault_injection/fault_monitor.sv",
+        "tb/fault_injection/fault_scoreboard.sv"
+      ],
+      "timeout_sec": 60
     }
   ]
 }
